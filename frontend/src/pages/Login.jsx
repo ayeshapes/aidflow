@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { ApiError } from "../api/client.js";
+import ErrorAlert from "../components/ErrorAlert.jsx";
 import { useAuth } from "../auth/AuthContext.jsx";
 
 export default function Login() {
-  const { user, loading, login } = useAuth();
+  const { user, loading, sessionExpired, login } = useAuth();
   const location = useLocation();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -40,15 +41,13 @@ export default function Login() {
       <form onSubmit={handleSubmit} className="w-full max-w-sm rounded bg-white p-6 shadow">
         <h1 className="mb-4 text-2xl font-bold text-slate-800">AidFlow - Sign in</h1>
 
-        {error && (
-          <div role="alert" className="mb-4 rounded border border-red-300 bg-red-50 p-3 text-red-800">
-            <p className="font-semibold">{error.message}</p>
-            <p className="text-sm">
-              code: {error.code}
-              {error.status ? ` (HTTP ${error.status})` : ""}
-            </p>
-          </div>
+        {sessionExpired && !error && (
+          <p role="status" className="mb-4 rounded border border-amber-300 bg-amber-50 p-3 text-amber-900">
+            Your session has ended. Please sign in again.
+          </p>
         )}
+
+        <ErrorAlert error={error} className="mb-4" />
 
         <label htmlFor="username" className="block text-sm font-medium text-slate-700">
           Username

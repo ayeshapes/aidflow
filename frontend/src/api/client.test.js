@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiError, apiFetch, setToken, setUnauthorizedHandler } from "./client.js";
+import { ApiError, apiFetch, parseRetryAfter, setToken, setUnauthorizedHandler } from "./client.js";
 
 function jsonResponse(status, body) {
   return new Response(JSON.stringify(body), {
@@ -47,6 +47,21 @@ describe("apiFetch", () => {
     expect(options.method).toBe("POST");
     expect(options.headers["Content-Type"]).toBe("application/json");
     expect(options.body).toBe('{"name":"rice"}');
+  });
+
+  it("sends a FormData body as is, without JSON.stringify or a Content-Type header", async () => {
+    fetch.mockResolvedValue(jsonResponse(201, { id: 1 }));
+    setToken("abc123");
+    const form = new FormData();
+    form.append("file", new Blob(["%PDF-1.4"], { type: "application/pdf" }), "receipt.pdf");
+    expect(await apiFetch("/purchases/5/receipts", { method: "POST", body: form })).toEqual({ id: 1 });
+    const [url, options] = fetch.mock.calls[0];
+    expect(url).toBe("/api/purchases/5/receipts");
+    expect(options.body).toBe(form); // the same object: the browser writes the multipart body and boundary
+    expect(options.headers["Content-Type"]).toBeUndefined();
+    expect(Object.keys(options.headers).map((h) => h.toLowerCase())).not.toContain("content-type");
+    expect(options.headers.Authorization).toBe("Bearer abc123");
+    expect(options.headers.Accept).toBe("application/json");
   });
 
   it("parses the standard error shape into an ApiError", async () => {
@@ -123,5 +138,42 @@ describe("unauthorized handler", () => {
     });
     await apiFetch("/users").catch(() => {});
     expect(handler).not.toHaveBeenCalled();
+  });
+});
+
+describe("Retry-After", () => {
+  it("parses whole seconds", () => {
+    expect(parseRetryAfter("30")).toBe(30);
+    expect(parseRetryAfter(" 5 ")).toBe(5);
+  });
+
+  it("parses an HTTP date relative to now, never below zero", () => {
+    const now = Date.parse("2026-11-27T10:00:00Z");
+    expect(parseRetryAfter("Fri, 27 Nov 2026 10:01:00 GMT", now)).toBe(60);
+    expect(parseRetryAfter("Fri, 27 Nov 2026 09:00:00 GMT", now)).toBe(0);
+  });
+
+  it("returns null when absent or unreadable", () => {
+    expect(parseRetryAfter(null)).toBeNull();
+    expect(parseRetryAfter("soon")).toBeNull();
+  });
+
+  it("is carried on the ApiError for a 429", async () => {
+    fetch.mockResolvedValue(
+      new Response(JSON.stringify({ error: { code: "RATE_LIMITED", message: "slow down" } }), {
+        status: 429,
+        headers: { "Content-Type": "application/json", "Retry-After": "42" },
+      })
+    );
+    const error = await apiFetch("/auth/login", { method: "POST", body: {} }).catch((e) => e);
+    expect(error.status).toBe(429);
+    expect(error.code).toBe("RATE_LIMITED");
+    expect(error.retryAfter).toBe(42);
+  });
+
+  it("is null on errors that have no Retry-After", async () => {
+    fetch.mockResolvedValue(jsonResponse(409, { error: { code: "USERNAME_TAKEN", message: "taken" } }));
+    const error = await apiFetch("/users", { method: "POST", body: {} }).catch((e) => e);
+    expect(error.retryAfter).toBeNull();
   });
 });

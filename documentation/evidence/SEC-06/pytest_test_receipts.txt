@@ -1,0 +1,80 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.2.0, pluggy-1.7.0 -- /tmp/venv/bin/python
+rootdir: /mnt/attach/project-files/aidflow/backend
+configfile: pytest.ini
+plugins: anyio-4.16.0
+collecting ... collected 61 items
+
+app/tests/test_receipts.py::test_upload_permissions[admin] PASSED        [  1%]
+app/tests/test_receipts.py::test_upload_permissions[warehouse] PASSED    [  3%]
+app/tests/test_receipts.py::test_upload_permissions[field] PASSED        [  4%]
+app/tests/test_receipts.py::test_upload_permissions[auditor] PASSED      [  6%]
+app/tests/test_receipts.py::test_upload_permissions[anonymous] PASSED    [  8%]
+app/tests/test_receipts.py::test_verify_permissions[admin] PASSED        [  9%]
+app/tests/test_receipts.py::test_verify_permissions[warehouse] PASSED    [ 11%]
+app/tests/test_receipts.py::test_verify_permissions[field] PASSED        [ 13%]
+app/tests/test_receipts.py::test_verify_permissions[auditor] PASSED      [ 14%]
+app/tests/test_receipts.py::test_verify_permissions[anonymous] PASSED    [ 16%]
+app/tests/test_receipts.py::test_download_permissions[admin] PASSED      [ 18%]
+app/tests/test_receipts.py::test_download_permissions[warehouse] PASSED  [ 19%]
+app/tests/test_receipts.py::test_download_permissions[field] PASSED      [ 21%]
+app/tests/test_receipts.py::test_download_permissions[auditor] PASSED    [ 22%]
+app/tests/test_receipts.py::test_download_permissions[anonymous] PASSED  [ 24%]
+app/tests/test_receipts.py::test_valid_upload_stores_hash_size_uploader[%PDF-1.4\n% synthetic test receipt\n%%EOF\n-invoice.pdf-application/pdf-.pdf] PASSED [ 26%]
+app/tests/test_receipts.py::test_valid_upload_stores_hash_size_uploader[\x89PNG\r\n\x1a\n\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00-scan.png-image/png-.png] PASSED [ 27%]
+app/tests/test_receipts.py::test_valid_upload_stores_hash_size_uploader[\xff\xd8\xff\xe0\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00-photo.jpeg-image/jpeg-.jpg] PASSED [ 29%]
+app/tests/test_receipts.py::test_draft_and_received_purchases_accept_receipts PASSED [ 31%]
+app/tests/test_receipts.py::test_content_type_with_parameters_is_accepted PASSED [ 32%]
+app/tests/test_receipts.py::test_two_uploads_get_different_stored_names PASSED [ 34%]
+app/tests/test_receipts.py::test_file_of_exactly_5_mb_is_accepted PASSED [ 36%]
+app/tests/test_receipts.py::test_path_like_filename_never_reaches_disk[../../x.pdf-x.pdf] PASSED [ 37%]
+app/tests/test_receipts.py::test_path_like_filename_never_reaches_disk[..\\..\\x.pdf-x.pdf] PASSED [ 39%]
+app/tests/test_receipts.py::test_path_like_filename_never_reaches_disk[/etc/passwd-passwd] PASSED [ 40%]
+app/tests/test_receipts.py::test_path_like_filename_never_reaches_disk[   -receipt] PASSED [ 42%]
+app/tests/test_receipts.py::test_path_like_filename_never_reaches_disk[../-receipt] PASSED [ 44%]
+app/tests/test_receipts.py::test_path_like_filename_never_reaches_disk[name5-shown5] PASSED [ 45%]
+app/tests/test_receipts.py::test_display_name_unit PASSED                [ 47%]
+app/tests/test_receipts.py::test_disallowed_content_type_is_415[text/plain] PASSED [ 49%]
+app/tests/test_receipts.py::test_disallowed_content_type_is_415[image/gif] PASSED [ 50%]
+app/tests/test_receipts.py::test_disallowed_content_type_is_415[application/octet-stream] PASSED [ 52%]
+app/tests/test_receipts.py::test_disallowed_content_type_is_415[text/html] PASSED [ 54%]
+app/tests/test_receipts.py::test_disallowed_content_type_is_415[image/svg+xml] PASSED [ 55%]
+app/tests/test_receipts.py::test_content_not_matching_type_is_400[<html><script>alert(1)</script></html>-application/pdf] PASSED [ 57%]
+app/tests/test_receipts.py::test_content_not_matching_type_is_400[\x89PNG\r\n\x1a\n\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00-application/pdf] PASSED [ 59%]
+app/tests/test_receipts.py::test_content_not_matching_type_is_400[%PDF-1.4\n% synthetic test receipt\n%%EOF\n-image/png] PASSED [ 60%]
+app/tests/test_receipts.py::test_content_not_matching_type_is_400[%PDF-1.4\n% synthetic test receipt\n%%EOF\n-image/jpeg] PASSED [ 62%]
+app/tests/test_receipts.py::test_content_not_matching_type_is_400[%PD-application/pdf] PASSED [ 63%]
+app/tests/test_receipts.py::test_content_not_matching_type_is_400[MZ\x90\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00-image/jpeg] PASSED [ 65%]
+app/tests/test_receipts.py::test_too_large_is_413_and_partial_file_deleted PASSED [ 67%]
+app/tests/test_receipts.py::test_too_large_stops_reading_early PASSED    [ 68%]
+app/tests/test_receipts.py::test_empty_file_is_400 PASSED                [ 70%]
+app/tests/test_receipts.py::test_missing_file_field_is_422 PASSED        [ 72%]
+app/tests/test_receipts.py::test_cancelled_purchase_is_409 PASSED        [ 73%]
+app/tests/test_receipts.py::test_unknown_purchase_is_404 PASSED          [ 75%]
+app/tests/test_receipts.py::test_database_failure_deletes_written_file PASSED [ 77%]
+app/tests/test_receipts.py::test_verify_untouched_file_is_valid PASSED   [ 78%]
+app/tests/test_receipts.py::test_tampered_file_fails_verify_and_audits_failure PASSED [ 80%]
+app/tests/test_receipts.py::test_missing_file_verify_reports_file_missing PASSED [ 81%]
+app/tests/test_receipts.py::test_verify_unknown_receipt_is_404 PASSED    [ 83%]
+app/tests/test_receipts.py::test_verify_never_follows_a_tampered_stored_filename PASSED [ 85%]
+app/tests/test_receipts.py::test_download_is_attachment_with_nosniff PASSED [ 86%]
+app/tests/test_receipts.py::test_download_missing_file_is_404 PASSED     [ 88%]
+app/tests/test_receipts.py::test_download_unknown_receipt_is_404 PASSED  [ 90%]
+app/tests/test_receipts.py::test_no_delete_or_edit_routes[DELETE] PASSED [ 91%]
+app/tests/test_receipts.py::test_no_delete_or_edit_routes[PUT] PASSED    [ 93%]
+app/tests/test_receipts.py::test_no_delete_or_edit_routes[PATCH] PASSED  [ 95%]
+app/tests/test_receipts.py::test_script_run_reports_each_status_and_exit_code PASSED [ 96%]
+app/tests/test_receipts.py::test_script_module_exit_code[False-0-OK] PASSED [ 98%]
+app/tests/test_receipts.py::test_script_module_exit_code[True-1-TAMPERED] PASSED [100%]
+
+=============================== warnings summary ===============================
+../../../../../tmp/venv/lib/python3.13/site-packages/fastapi/telemetry/_api.py:10
+  /tmp/venv/lib/python3.13/site-packages/fastapi/telemetry/_api.py:10: DeprecationWarning: The opentelemetry._logs module is deprecated since version 1.46.0 and will be removed in a future release. Use opentelemetry.logs instead.
+    from opentelemetry._logs import Logger, LoggerProvider, SeverityNumber
+
+../../../../../tmp/venv/lib/python3.13/site-packages/fastapi/testclient.py:1
+  /tmp/venv/lib/python3.13/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 61 passed, 2 warnings in 4.01s ========================

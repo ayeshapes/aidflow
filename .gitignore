@@ -1,23 +1,4 @@
-# Secrets and keys
-.env
-secrets/*
-!secrets/README.md
-*.pem
-*.key
-*.p12
-*.pfx
-*.srl
-
-# Backups and encrypted dumps
-backups/
-*.dump
-*.enc
-
-# Python
-__pycache__/
-.venv/
-.pytest_cache/
-
-# Node / frontend build
-node_modules/
-dist/
+# Generated hash material for the password-cracking lab
+# (scripts/hash_comparison.py). Never commit synthetic or any other hashes.
+/hash_lab/
+hash_lab/

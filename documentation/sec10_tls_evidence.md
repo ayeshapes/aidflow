@@ -100,3 +100,53 @@ so nginx never forwards a client-supplied value. Checked against a header-echo u
 with the temporary setup: a request sending both headers (and a forged `X-Forwarded-For`)
 reached the upstream with neither `X-SSL-*` header present and `X-Forwarded-For` replaced
 by the real peer address. Same result on `/`, `/api/` and `/api/docs`.
+
+## 5. Swapping in the CA-issued certificate, and `check_tls.sh`
+When the CA-issued server certificate is ready (the stack must be running):
+```bash
+# 1. Put the files at the paths named by TLS_CERT_PATH / TLS_KEY_PATH in .env
+#    (default ./secrets/server.crt and ./secrets/server.key). Overwrite the temporary pair.
+#    server.crt may be "leaf + intermediate(s)"; the key must be the leaf's key, unencrypted.
+cp <issued-cert.pem> secrets/server.crt
+cp <its-private-key.pem> secrets/server.key && chmod 600 secrets/server.key
+
+# 2. nginx reads the files only at start, so restart it
+docker compose restart nginx
+
+# 3. Verify. ca.pem = the CA's PUBLIC certificate (never its key)
+./scripts/check_tls.sh ca.pem            # host defaults to localhost; or: ./scripts/check_tls.sh ca.pem <host>
+```
+The script prints PASS/FAIL per check and exits 0 only if every check passed:
+
+| # | Check |
+|---|---|
+| 1 | certificate and key at `TLS_CERT_PATH` / `TLS_KEY_PATH` have the same public key |
+| 1b | *(extra)* the certificate nginx actually serves is the one in that file (catches a forgotten `docker compose restart nginx`) |
+| 2 | served certificate is **not** self-signed (issuer != subject) and `openssl verify` chains it to `ca.pem` |
+| 3a / 3b | SAN contains the host / certificate is currently valid |
+| 4a-4d | TLS 1.2 and 1.3 handshakes succeed; TLS 1.0 and 1.1 are refused |
+| 5a / 5b | weak suites `AES128-SHA` and `DES-CBC3-SHA` get a handshake failure |
+| 6 | `http://host` answers 301 to https |
+| 7 | the backend is not reachable on host port 8000 |
+| 8a / 8b | HSTS, X-Content-Type-Options, X-Frame-Options, Referrer-Policy and CSP present on `/` and `/api/health` |
+
+The raw `openssl` / `curl` output of every check, with the exact command, is saved in
+`documentation/evidence/sec10/` (`00_...` to `08b_...`, `summary.txt`, and the served public
+certificate as `served_leaf.crt`). Attach those to the report. Each run **replaces** the previous
+run's files. No private key is ever written there.
+
+Notes
+- **A run is SEC-10 evidence only if check 2 passes.** Against the temporary self-signed
+  certificate check 2 correctly reports FAIL (`issuer == subject`) and the script says so.
+- A check that cannot really be carried out is reported as `FAIL ... COULD NOT VERIFY`, never PASS.
+  The usual case is 5b: **stock Ubuntu/Debian OpenSSL builds have no 3DES**, so the client cannot
+  even offer `DES-CBC3-SHA` and nothing is sent to the server. For that check run the script with an
+  OpenSSL built with `enable-weak-ssl-ciphers`: `OPENSSL=/path/to/that/openssl ./scripts/check_tls.sh ca.pem`.
+- Checks 4c, 4d, 5a, 5b offer the old protocol/suite with `-cipher '...:@SECLEVEL=0'` (see section 3:
+  that only lowers the *client's* limits). Check 8 uses `curl -k`, because it is about headers
+  only; trust is judged by check 2.
+- Needs OpenSSL 3.x and curl on the machine running it (not macOS's built-in LibreSSL).
+  Optional environment: `TLS_CERT_PATH`, `TLS_KEY_PATH` (also read from `.env`), `HTTPS_PORT`,
+  `HTTP_PORT`, `BACKEND_PORT`, `EVIDENCE_DIR`, `OPENSSL`.
+- If the host is not `localhost`, check 7 tests port 8000 on **that** host, from wherever you run the script.
+- Its tests: `bash scripts/test_check_tls.sh` (throwaway nginx with the real config and fake certificates).

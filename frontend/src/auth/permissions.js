@@ -27,6 +27,10 @@ export const PERMISSIONS = Object.freeze({
   manage_backups: ["admin"],
 });
 
+// The four roles, as in backend app/models/user.py (Role). Used for the role
+// pickers; a test checks this list equals the roles PERMISSIONS mentions.
+export const ROLES = Object.freeze(["admin", "warehouse", "field", "auditor"]);
+
 // True if the user's role holds the capability. No user means no.
 // An unknown capability name is a programming error (a typo would otherwise
 // silently lock everyone out), so it throws, like the backend does.

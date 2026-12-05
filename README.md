@@ -140,6 +140,14 @@ database itself is unhealthy.
 The script got Windows line endings. `.gitattributes` prevents this for new
 clones; to repair a file, run `sed -i 's/\r$//' scripts/*.sh`.
 
+### Seeding a dev database
+After `alembic upgrade head`, `docker compose run --rm backend python -m app.seed [--demo-data]`
+creates admin1, warehouse1, field1 and auditor1 (only those that are missing). You type one
+password for all four at a hidden prompt; it must meet the password policy and is never read
+from a file. `--demo-data` adds 3 donors, 3 suppliers and 5 inventory items with synthetic
+names and zero stock. Running it again changes nothing. Guarding new endpoints:
+`documentation/how_to_guard_endpoints.md`.
+
 ## Tests
 ```bash
 bash scripts/test_check_no_private_keys.sh   # key scanner
@@ -201,11 +209,13 @@ Never commit `.env` or anything in `secrets/`. Only `.env.example` is committed.
 ## Frontend layout (`frontend/src`) (ticket A-03)
 | Path | Purpose |
 |---|---|
-| `api/client.js` | the only code that calls the backend; adds the Bearer token, turns errors into `ApiError`, reports 401s |
+| `api/client.js` | the only code that calls the backend; adds the Bearer token, turns errors into `ApiError` (incl. `Retry-After`), reports 401s |
+| `api/errors.js` `components/ErrorAlert.jsx` | one place that turns an `ApiError` into the message shown (backend text + 401/403/409/422/429 wording) |
 | `auth/AuthContext.jsx` | `login()`, `logout()`, current user; token kept in memory + `sessionStorage` (trade-offs explained in the file) |
 | `auth/permissions.js` | copy of the backend capability table, for UI decisions only; **keep in sync with `backend/app/core/permissions.py`** |
+| `auth/navigation.js` | pages a role may be offered; feeds both the menu and the dashboard |
 | `auth/ProtectedRoute.jsx` | redirects to `/login` when logged out; shows the 403 page when the role lacks `capability` |
-| `pages/` `components/` | Login, Users, Home, 403, 404, and the logged-in page frame |
+| `pages/` `components/` | Login, Users (list, create, role, activate), Dashboard, 403, 404, and the logged-in page frame |
 
 Protect a route in `App.jsx` with `<Route element={<ProtectedRoute capability="manage_users" />}>`.
 The frontend check only decides what to show; the API enforces every rule again.

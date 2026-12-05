@@ -39,6 +39,9 @@ services:
       BACKUP_KEY: ${BACKUP_KEY:?set BACKUP_KEY in .env}
     volumes:
       - ./backend:/app          # source mounted so edits appear instantly
+      # Supplier receipt files (SEC-06): named volume, survives container rebuilds.
+      # The backend writes only server-generated names here (settings.receipt_dir).
+      - aidflow_receipts:/data/receipts
     depends_on:
       db:
         condition: service_healthy   # start only after Postgres is ready
@@ -88,3 +91,5 @@ services:
 volumes:
   aidflow_pgdata:
     name: aidflow_pgdata
+  aidflow_receipts:
+    name: aidflow_receipts

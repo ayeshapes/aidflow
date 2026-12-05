@@ -1,0 +1,27 @@
+# SEC-06 upload (filename ../../invoice.pdf)
+HTTP 201
+{"id": 1, "purchase_id": 1, "original_filename": "invoice.pdf", "content_type": "application/pdf", "size_bytes": 55, "sha256": "1facbce67c9de3bb41886061cb6d93c20503a485a5f9ab6cae3d8494e22cfcfd", "uploaded_by": 1, "uploaded_at": "2026-12-05T07:41:42.662838"}
+
+# SEC-06 verify before tampering
+HTTP 200
+{"receipt_id": 1, "valid": true, "stored_sha256": "1facbce67c9de3bb41886061cb6d93c20503a485a5f9ab6cae3d8494e22cfcfd", "computed_sha256": "1facbce67c9de3bb41886061cb6d93c20503a485a5f9ab6cae3d8494e22cfcfd", "reason": null}
+
+# files in RECEIPT_DIR: ['afff0c2927b1474980be23f0438ed2e7.pdf']
+# tampered: changed '10.00' to '99.00' in the stored file
+
+# SEC-06 verify after tampering
+HTTP 200
+{"receipt_id": 1, "valid": false, "stored_sha256": "1facbce67c9de3bb41886061cb6d93c20503a485a5f9ab6cae3d8494e22cfcfd", "computed_sha256": "823135ddc076dac84db50f6b7925bf41c180edaab95883a8df4d287498cbd066", "reason": "HASH_MISMATCH"}
+
+# SEC-06 upload text/html renamed .pdf
+HTTP 415
+{"error": {"code": "FILE_TYPE_NOT_ALLOWED", "message": "Only PDF, PNG and JPEG receipts are allowed"}}
+
+# SEC-06 upload HTML declared as application/pdf
+HTTP 400
+{"error": {"code": "FILE_CONTENT_MISMATCH", "message": "File content does not match its declared type"}}
+
+$ python -m app.verify_receipts
+TAMPERED     receipt=1 purchase=1 stored_sha256=1facbce67c9de3bb41886061cb6d93c20503a485a5f9ab6cae3d8494e22cfcfd
+1 receipt(s) checked, 1 problem(s)
+exit code: 1

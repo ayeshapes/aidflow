@@ -10,6 +10,7 @@ Date of run: 2026-11-27. Scope: SEC-01, SEC-02, SEC-03, SEC-11 (plus the support
 | SEC-02 | Field-officer token against admin endpoints returns 403 | PASS |
 | SEC-03 | users table holds only bcrypt hashes, no plaintext | PASS |
 | SEC-11 | Six rapid bad logins return 429 | PASS |
+| SEC-06 | Receipt SHA-256 stored at upload detects a changed file | NOT YET RUN (Docker stack); app-level checks pass, see section |
 
 Full backend suite at the time of the run:
 ```text
@@ -327,6 +328,82 @@ FAILED app/tests/test_sec_02_03_11.py::test_sec11_six_rapid_bad_logins_return_42
 2 failed, 1 passed, 12 deselected, 1 warning in 6.36s
 ```
 
+
+## SEC-06: Receipt hash detects a changed file
+
+| Field | Content |
+|---|---|
+| **ID** | SEC-06 |
+| **Objective** | From AGENTS.md section 11: "receipt hash detects a changed file". A supplier receipt uploaded by the warehouse has its SHA-256 stored at upload; if the stored file is later changed or removed, `GET /api/receipts/{id}/verify` and `python -m app.verify_receipts` report it. (AGENTS.md says the SEC-04 to 08 objectives are inferred from tickets; confirm in the Implementation Plan.) |
+| **Preconditions** | Stack running with the `aidflow_receipts` volume mounted at `/data/receipts`; migrations applied; seed users `warehouse1` and `auditor1` (`python -m app.seed`); one purchase in `ordered` state; nginx `client_max_body_size` at least `6m` for `/api/`. Synthetic PDF only. |
+| **Steps** | 1. As warehouse, upload a small PDF to `POST /api/purchases/{id}/receipts`. 2. As auditor, `GET /api/receipts/{rid}/verify`. 3. Change one byte of the stored file inside the volume. 4. Verify again. 5. Run `python -m app.verify_receipts`. |
+| **Expected result** | Step 1: `201` with `sha256` and `size_bytes`; the file in `/data/receipts` has a 32-hex-character server name. Step 2: `valid: true`, stored = computed. Step 4: `200`, `valid: false`, `reason: HASH_MISMATCH`, computed hash differs; an audit record `receipt_verify` with `outcome=failure`. Step 5: line `TAMPERED receipt=<rid>`, exit code `1`. |
+| **Actual result (Docker stack)** | Not run: Docker was not available in the environment that built this feature. |
+| **Pass / Fail** | **NOT YET RUN** (Docker stack). App-level checks below passed. |
+| **Date** | 2026-12-05 (app-level checks only) |
+| **Tester** | App-level run by the assistant. Team member to repeat on the stack and initial: ________ |
+
+**Commands for the Docker stack run** (from the repo root; replace `<token>`, `<pid>`, `<rid>`)
+```bash
+docker compose up -d --build
+docker compose exec backend alembic upgrade head
+# 1. upload (warehouse token)
+curl -sk -H "Authorization: Bearer <token>" -F "file=@sample_receipt.pdf;type=application/pdf" \
+     https://localhost/api/purchases/<pid>/receipts
+# 2. verify (auditor token)
+curl -sk -H "Authorization: Bearer <token>" https://localhost/api/receipts/<rid>/verify
+# 3. tamper with the stored file inside the volume
+docker compose exec backend sh -c 'f=$(ls /data/receipts | head -1); printf X >> /data/receipts/$f'
+# 4. verify again
+curl -sk -H "Authorization: Bearer <token>" https://localhost/api/receipts/<rid>/verify
+# 5. whole-store check
+docker compose exec backend python -m app.verify_receipts; echo "exit code: $?"
+```
+
+**App-level evidence (real run, in-process, not the Docker stack)**
+
+Python 3.13.18, fastapi 0.165.1, starlette 1.10.0, SQLAlchemy 2.1.10, python-multipart 0.0.34, pytest 9.2.0; SQLite file database; `RECEIPT_DIR=/tmp/sec06/receipts`. The Dockerfile uses Python 3.11, so this does not replace the stack run.
+
+Automated tests: [evidence/SEC-06/pytest_test_receipts.txt](evidence/SEC-06/pytest_test_receipts.txt)
+```text
+$ cd backend && pytest -v app/tests/test_receipts.py
+======================== 61 passed, 2 warnings in 4.01s ========================
+```
+
+Replay of steps 1 to 5 against the real app (FastAPI `TestClient`, script [evidence/SEC-06/sec06_replay.py](evidence/SEC-06/sec06_replay.py), output [evidence/SEC-06/app_replay.txt](evidence/SEC-06/app_replay.txt)):
+```text
+# SEC-06 upload (filename ../../invoice.pdf)
+HTTP 201
+{"id": 1, "purchase_id": 1, "original_filename": "invoice.pdf", "content_type": "application/pdf", "size_bytes": 55, "sha256": "1facbce67c9de3bb41886061cb6d93c20503a485a5f9ab6cae3d8494e22cfcfd", "uploaded_by": 1, "uploaded_at": "2026-12-05T07:41:42.662838"}
+
+# SEC-06 verify before tampering
+HTTP 200
+{"receipt_id": 1, "valid": true, "stored_sha256": "1facbce67c9de3bb41886061cb6d93c20503a485a5f9ab6cae3d8494e22cfcfd", "computed_sha256": "1facbce67c9de3bb41886061cb6d93c20503a485a5f9ab6cae3d8494e22cfcfd", "reason": null}
+
+# files in RECEIPT_DIR: ['afff0c2927b1474980be23f0438ed2e7.pdf']
+# tampered: changed '10.00' to '99.00' in the stored file
+
+# SEC-06 verify after tampering
+HTTP 200
+{"receipt_id": 1, "valid": false, "stored_sha256": "1facbce67c9de3bb41886061cb6d93c20503a485a5f9ab6cae3d8494e22cfcfd", "computed_sha256": "823135ddc076dac84db50f6b7925bf41c180edaab95883a8df4d287498cbd066", "reason": "HASH_MISMATCH"}
+
+# SEC-06 upload text/html renamed .pdf
+HTTP 415
+{"error": {"code": "FILE_TYPE_NOT_ALLOWED", "message": "Only PDF, PNG and JPEG receipts are allowed"}}
+
+# SEC-06 upload HTML declared as application/pdf
+HTTP 400
+{"error": {"code": "FILE_CONTENT_MISMATCH", "message": "File content does not match its declared type"}}
+
+$ python -m app.verify_receipts
+TAMPERED     receipt=1 purchase=1 stored_sha256=1facbce67c9de3bb41886061cb6d93c20503a485a5f9ab6cae3d8494e22cfcfd
+1 receipt(s) checked, 1 problem(s)
+exit code: 1
+```
+
+**Notes**
+- The 5 MB limit is enforced while the backend copies the upload; Starlette has already received the whole request body by then, so nginx `client_max_body_size` is the outer limit (open question for the nginx owner: at least `6m` for `/api/`).
+- `audit.record` is still a stub that only logs, so the `outcome=failure` record is checked by a test spy, not in an `audit_logs` table.
 
 ## Observations and limitations
 

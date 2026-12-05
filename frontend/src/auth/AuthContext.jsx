@@ -65,6 +65,10 @@ export function AuthProvider({ children }) {
   // True until we know whether a stored token is still valid. Pages must not
   // decide "logged out" while this is true, or every reload would flash /login.
   const [loading, setLoading] = useState(true);
+  // True after the server ended the session (a 401 on a request that carried
+  // our token). The login page uses it to explain why the person is back there.
+  // React state only: nothing extra is written to any storage.
+  const [sessionExpired, setSessionExpired] = useState(false);
 
   // Forget the session locally (memory, storage, React state).
   const clearSession = useCallback(() => {
@@ -75,7 +79,10 @@ export function AuthProvider({ children }) {
 
   // A 401 on a request that carried our token means the session is over.
   useEffect(() => {
-    setUnauthorizedHandler(clearSession);
+    setUnauthorizedHandler(() => {
+      clearSession();
+      setSessionExpired(true);
+    });
     return () => setUnauthorizedHandler(null);
   }, [clearSession]);
 
@@ -109,6 +116,7 @@ export function AuthProvider({ children }) {
       const me = await apiFetch("/auth/me");
       writeStoredToken(access_token); // persist only once the token has proven itself
       setUser(me);
+      setSessionExpired(false);
       return me;
     } catch (error) {
       setToken(null);
@@ -124,9 +132,13 @@ export function AuthProvider({ children }) {
     // logged out here, which is what they asked for.
     apiFetch("/auth/logout", { method: "POST" }).catch(() => {});
     clearSession();
+    setSessionExpired(false);
   }, [clearSession]);
 
-  const value = useMemo(() => ({ user, loading, login, logout }), [user, loading, login, logout]);
+  const value = useMemo(
+    () => ({ user, loading, sessionExpired, login, logout }),
+    [user, loading, sessionExpired, login, logout]
+  );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

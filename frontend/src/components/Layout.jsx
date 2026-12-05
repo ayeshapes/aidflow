@@ -1,6 +1,6 @@
 import { NavLink, Outlet } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext.jsx";
-import { hasCapability } from "../auth/permissions.js";
+import { navItemsFor } from "../auth/navigation.js";
 
 const linkClass = ({ isActive }) =>
   isActive ? "font-semibold text-slate-900" : "text-slate-600 hover:text-slate-900";
@@ -14,14 +14,14 @@ export default function Layout() {
         <nav className="flex items-center gap-4">
           <span className="font-bold text-slate-800">AidFlow</span>
           <NavLink to="/" end className={linkClass}>
-            Home
+            Dashboard
           </NavLink>
-          {/* Hiding the link is cosmetic; the route guard and the API do the enforcing. */}
-          {hasCapability(user, "manage_users") && (
-            <NavLink to="/users" className={linkClass}>
-              Users
+          {/* Hiding a link is cosmetic; the route guard and the API do the enforcing. */}
+          {navItemsFor(user).map((item) => (
+            <NavLink key={item.to} to={item.to} className={linkClass}>
+              {item.label}
             </NavLink>
-          )}
+          ))}
         </nav>
         <div className="flex items-center gap-3 text-sm text-slate-700">
           <span>

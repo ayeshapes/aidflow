@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "../api/client.js";
+import ErrorAlert from "../components/ErrorAlert.jsx";
 
 // Calls GET /api/health once and shows what came back.
 export default function Health() {
@@ -19,17 +20,7 @@ export default function Health() {
     return <p className="text-slate-600">Checking the backend...</p>;
   }
 
-  if (state.error) {
-    return (
-      <div className="max-w-md rounded border border-red-300 bg-red-50 p-4 text-red-800">
-        <p className="font-semibold">Backend check failed</p>
-        <p>{state.error.message}</p>
-        <p className="text-sm">
-          code: {state.error.code} (HTTP {state.error.status})
-        </p>
-      </div>
-    );
-  }
+  if (state.error) return <ErrorAlert error={state.error} className="max-w-md" />;
 
   return (
     <div className="max-w-md rounded border border-green-300 bg-green-50 p-4 text-green-900">

@@ -1,9 +1,13 @@
 import { Route, Routes } from "react-router-dom";
 import ProtectedRoute from "./auth/ProtectedRoute.jsx";
 import Layout from "./components/Layout.jsx";
-import Home from "./pages/Home.jsx";
+import Dashboard from "./pages/Dashboard.jsx";
+import Donations from "./pages/Donations.jsx";
+import Inventory from "./pages/Inventory.jsx";
 import Login from "./pages/Login.jsx";
 import NotFound from "./pages/NotFound.jsx";
+import Purchases from "./pages/Purchases.jsx";
+import Suppliers from "./pages/Suppliers.jsx";
 import Users from "./pages/Users.jsx";
 
 // The Router and AuthProvider wrap this in main.jsx (and in tests).
@@ -15,11 +19,21 @@ export default function App() {
       {/* Everything below needs a logged-in user. */}
       <Route element={<ProtectedRoute />}>
         <Route element={<Layout />}>
-          <Route index element={<Home />} />
+          <Route index element={<Dashboard />} />
 
           {/* Needs a logged-in user AND the capability. */}
           <Route element={<ProtectedRoute capability="manage_users" />}>
             <Route path="users" element={<Users />} />
+          </Route>
+          <Route element={<ProtectedRoute capability="view_donations" />}>
+            <Route path="donations" element={<Donations />} />
+          </Route>
+          <Route element={<ProtectedRoute capability="view_purchases" />}>
+            <Route path="suppliers" element={<Suppliers />} />
+            <Route path="purchases" element={<Purchases />} />
+          </Route>
+          <Route element={<ProtectedRoute capability="view_inventory" />}>
+            <Route path="inventory" element={<Inventory />} />
           </Route>
 
           <Route path="*" element={<NotFound />} />
