@@ -8,7 +8,9 @@ import os
 os.environ.setdefault("DATABASE_URL", "sqlite://")
 # 32+ bytes: shorter HMAC keys trigger a PyJWT warning.
 os.environ.setdefault("JWT_SECRET", "test-only-secret-test-only-secret-0123456789")
-os.environ.setdefault("FIELD_ENCRYPTION_KEY", "test-only-key")
+# Field key format is checked at startup: base64 of 32 bytes. This one is 32
+# bytes of 0x01, a test-only value that never protects real data.
+os.environ.setdefault("FIELD_ENCRYPTION_KEY", "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=")
 os.environ.setdefault("BACKUP_KEY", "test-only-key")
 
 
