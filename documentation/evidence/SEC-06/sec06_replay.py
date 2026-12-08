@@ -2,7 +2,7 @@
 
 Run from backend/ with a throwaway SQLite file and receipt folder, e.g.:
   PYTHONPATH=$PWD DATABASE_URL=sqlite:////tmp/sec06/sec06.db RECEIPT_DIR=/tmp/sec06/receipts \
-  JWT_SECRET=<32+ chars test value> FIELD_ENCRYPTION_KEY=x BACKUP_KEY=x \
+  JWT_SECRET=<32+ chars test value> FIELD_ENCRYPTION_KEY=$(openssl rand -base64 32) BACKUP_KEY=x \
   python ../documentation/evidence/SEC-06/sec06_replay.py
 then: python -m app.verify_receipts ; echo "exit code: $?"
 """

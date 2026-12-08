@@ -113,6 +113,10 @@ ROUTE_CAPABILITY: dict[tuple[str, str], str] = {
     ("GET", "/api/certificates"): "view_certificates",
     ("GET", "/api/certificates/{serial}"): "view_certificates",
     ("POST", "/api/certificates/{serial}/revoke"): "revoke_certificates",
+    ("POST", "/api/beneficiaries"): "register_beneficiary",
+    ("GET", "/api/beneficiaries"): "view_beneficiary",
+    ("GET", "/api/beneficiaries/{beneficiary_id}"): "view_beneficiary",
+    ("POST", "/api/beneficiaries/{beneficiary_id}/assign"): "assign_beneficiary",
 }
 
 # capability -> roles that hold it, from the independent matrix literal.

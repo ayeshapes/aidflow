@@ -27,6 +27,16 @@ export const PERMISSIONS = Object.freeze({
   manage_backups: ["admin"],
 });
 
+// How much beneficiary PII each role sees, as BENEFICIARY_PII in
+// permissions.py: "full", "masked" or "none". A missing role sees none. The
+// server already redacts every response; the page only uses this to explain
+// why a column is masked or empty.
+export const BENEFICIARY_PII = Object.freeze({ admin: "masked", field: "full", auditor: "none" });
+
+export function beneficiaryPiiLevel(user) {
+  return (user && BENEFICIARY_PII[user.role]) || "none";
+}
+
 // The four roles, as in backend app/models/user.py (Role). Used for the role
 // pickers; a test checks this list equals the roles PERMISSIONS mentions.
 export const ROLES = Object.freeze(["admin", "warehouse", "field", "auditor"]);

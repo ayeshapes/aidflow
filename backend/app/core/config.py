@@ -3,7 +3,26 @@
 Docker Compose loads .env and passes the values in, so nothing is hard-coded
 here. A required value that is missing stops the app at startup (fail fast).
 """
+import base64
+import binascii
+
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def decode_field_key(raw: str) -> bytes:
+    """FIELD_ENCRYPTION_KEY -> 32 key bytes for AES-256-GCM (services/crypto.py).
+
+    Format: strict base64 of exactly 32 random bytes (`openssl rand -base64 32`).
+    Anything else (hex, a passphrase, a short key) is a ValueError.
+    """
+    try:
+        key = base64.b64decode(raw.strip(), validate=True)
+    except (binascii.Error, ValueError, AttributeError):
+        raise ValueError("FIELD_ENCRYPTION_KEY must be base64; generate it with: openssl rand -base64 32") from None
+    if len(key) != 32:
+        raise ValueError("FIELD_ENCRYPTION_KEY must decode to exactly 32 bytes; generate it with: openssl rand -base64 32")
+    return key
 
 
 class Settings(BaseSettings):
@@ -36,6 +55,14 @@ class Settings(BaseSettings):
     # pki.is_valid both refuse every certificate once the CRL has expired, so it
     # must be refreshed before then: python -m app.pki_admin refresh-crl
     pki_crl_days: int = 30
+
+    @field_validator("field_encryption_key")
+    @classmethod
+    def _field_key_is_aes256(cls, value: str) -> str:
+        # Fail fast: a wrong key format stops startup instead of breaking the
+        # first beneficiary request.
+        decode_field_key(value)
+        return value.strip()
 
 
 settings = Settings()

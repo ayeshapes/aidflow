@@ -40,6 +40,13 @@ export const NAV_ITEMS = Object.freeze([
     description: "See stock and movement history; the warehouse also records adjustments.",
     capability: "view_inventory",
   },
+  {
+    to: "/beneficiaries",
+    label: "Beneficiaries",
+    title: "Beneficiaries",
+    description: "See beneficiaries (field officers: only their own); admins and field officers also register them.",
+    capability: "view_beneficiary",
+  },
 ]);
 
 export function navItemsFor(user) {

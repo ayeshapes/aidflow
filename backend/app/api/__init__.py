@@ -1,7 +1,10 @@
 """All routers are mounted here under the /api prefix."""
 from fastapi import APIRouter
 
-from app.api import auth, certificates, donations, donors, health, inventory, items, purchases, receipts, suppliers, users
+from app.api import (
+    auth, beneficiaries, certificates, donations, donors, health, inventory, items, purchases,
+    receipts, suppliers, users,
+)
 
 api_router = APIRouter(prefix="/api")
 api_router.include_router(health.router)
@@ -15,3 +18,4 @@ api_router.include_router(purchases.router)
 api_router.include_router(receipts.router)
 api_router.include_router(inventory.router)
 api_router.include_router(certificates.router)
+api_router.include_router(beneficiaries.router)

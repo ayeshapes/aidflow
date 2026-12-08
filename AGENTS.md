@@ -47,7 +47,7 @@ Backend tests run on in-memory SQLite, so models must use portable types (JSON n
 
 ```
 backend/app/main.py            FastAPI app; every route is under /api
-backend/app/api/               routers: auth, health, users  (mount new ones in api/__init__.py)
+backend/app/api/               routers: auth, health, users, ..., beneficiaries (mount new ones in api/__init__.py)
 backend/app/core/              config.py (settings from env), errors.py (AppError), permissions.py
                                (THE capability table), rate_limit.py, security.py (bcrypt, JWT)
 backend/app/models/            user.py, token_denylist.py (register every model in __init__.py)
@@ -153,7 +153,7 @@ Docker stack. None of the 2026-12-05 work has been run on the Docker stack.
 | Schema doc, API contracts, models beyond users, migration 0003 | Done (drafts; D1-D16 unconfirmed; 0003 verified on local PostgreSQL, not Docker) |
 | Donations, procurement, inventory, receipts | In progress: core backend + pages built and tested in-process; deactivate routes, receipt list/get, donation_receipt/adjustment_damage endpoints, purchases.donation_id missing |
 | Seed script (app.seed), sha256_file helper | Done |
-| Beneficiaries, AES-GCM field encryption | Not started (table exists from 0003) |
+| Beneficiaries, AES-GCM field encryption | In progress (2026-12-08): services/crypto.py, register/list/get/assign API and Beneficiaries page built and tested in-process; PATCH and deactivate wait for Q6 |
 | Distributions, RSA signatures | Not started (tables exist from 0003) |
 | CA, certificates, CRL, mTLS | CA script, pki.is_valid, certificate list/get/revoke + CRL built and tested (2026-12-08, documentation/pki.md); issue endpoint and cert-login wait for Q6/Q2; mTLS is I-03 |
 | Real audit log and hash chain | Not started: audit.py is still a stub (audit_logs table exists) |
@@ -163,8 +163,8 @@ Docker stack. None of the 2026-12-05 work has been run on the Docker stack.
 | Access Control Policy, Backup and Recovery Policy | Not started |
 | Password-cracking lab (LAB-HASH) | In progress: script done, cracking runs NOT YET RUN |
 
-SEC evidence: SEC-01, 02, 03, 11 PASSED in-process; SEC-06 NOT YET RUN on Docker (app-level
-evidence only); SEC-10 dry run passed on a throwaway stack (team run pending, documentation/pki.md); SEC-04, 05, 07, 08, 12 NOT YET RUN; SEC-09 undefined in the repository.
+SEC evidence: SEC-01, 02, 03, 11 PASSED in-process; SEC-04 and SEC-06 NOT YET RUN on Docker (app-level
+evidence only); SEC-10 dry run passed on a throwaway stack (team run pending, documentation/pki.md); SEC-05, 07, 08, 12 NOT YET RUN; SEC-09 undefined in the repository.
 
 ## 8. Planned data model (owners agree details in the schema workshop)
 
