@@ -40,7 +40,7 @@ def _prepare_environment() -> None:
     os.environ["DATABASE_URL"] = "sqlite://"  # forced: the sweep must never see a real database
     # Obviously fake, only used when the environment does not already provide values.
     os.environ.setdefault("JWT_SECRET", "sweep-only-fake-secret-sweep-only-fake-secret-0123")
-    os.environ.setdefault("FIELD_ENCRYPTION_KEY", "sweep-only-fake-key")
+    os.environ.setdefault("FIELD_ENCRYPTION_KEY", "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI=")  # base64 of 32 bytes, sweep only
     os.environ.setdefault("BACKUP_KEY", "sweep-only-fake-key")
 
 
