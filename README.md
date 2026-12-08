@@ -60,11 +60,17 @@ nginx is the only way in to the backend. It listens on **443** (port 80 redirect
 needs a server certificate and key at the paths in `.env` (`TLS_CERT_PATH`, `TLS_KEY_PATH`;
 default `./secrets/server.crt` and `./secrets/server.key`), mounted read-only.
 ```bash
-# CA-issued pair not ready yet? Create a TEMPORARY self-signed one (dev only, 30 days):
+# CA-issued certificate (W-01). Root + intermediate CA, then the nginx pair:
+./scripts/generate_certificates.sh init      # asks for a root CA passphrase
+./scripts/generate_certificates.sh server    # writes TLS_CERT_PATH / TLS_KEY_PATH
+./scripts/dev.sh up                          # (already running? docker compose restart nginx)
+./scripts/check_tls.sh secrets/pki/root_ca.crt   # SEC-10
+
+# No CA on this machine? A TEMPORARY self-signed pair still works (dev only, 30 days):
 ./scripts/dev_self_signed_cert.sh
-./scripts/dev.sh up
 ```
-Replace the temporary files with the CA-issued pair as soon as you have it. Config lives in
+Officer certificates, revocation and the CRL: `documentation/pki.md`. nginx accepts request
+bodies up to 6 MB on `/api/` (receipts are 5 MB). Config lives in
 `nginx/` (`aidflow.conf` + `snippets/`); how to prove the TLS setup (SEC-10):
 `documentation/sec10_tls_evidence.md`.
 

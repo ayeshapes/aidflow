@@ -63,8 +63,8 @@ frontend/src/auth/             AuthContext, ProtectedRoute, permissions.js (mirr
 frontend/src/pages/            Login, Dashboard, Users, Health, Forbidden, NotFound
 frontend/src/test-utils.jsx    mockApi, json, apiError, page helpers for page tests
 nginx/                         aidflow.conf, snippets/ (TLS 1.2/1.3, security headers)
-scripts/                       dev.sh, dev_self_signed_cert.sh, permission_sweep.py,
-                               check_no_private_keys.sh, check_tls.sh, test_*.sh
+scripts/                       dev.sh, dev_self_signed_cert.sh, generate_certificates.sh (CA),
+                               permission_sweep.py, check_no_private_keys.sh, check_tls.sh, test_*.sh
 documentation/                 HANDOFF.md, testing_report.md, sec10_tls_evidence.md, evidence/
 secrets/                       git-ignored; only README.md is tracked
 ```
@@ -149,13 +149,13 @@ Docker stack. None of the 2026-12-05 work has been run on the Docker stack.
 | JWT login/logout, bcrypt, user management, token denylist | Done |
 | Permission matrix, SEC-01/02/03/11, lockout, permission sweep | Done and tested (sweep: 45 routes, PASS) |
 | Frontend shell: login, route guards, Users page, Dashboard | Done; plus Donations, Suppliers, Purchases, Inventory pages |
-| nginx HTTPS | Done with a TEMPORARY self-signed certificate; client_max_body_size for receipts not set |
+| nginx HTTPS | Done; CA-issued certificate via generate_certificates.sh (2026-12-08); client_max_body_size 6m on /api/ |
 | Schema doc, API contracts, models beyond users, migration 0003 | Done (drafts; D1-D16 unconfirmed; 0003 verified on local PostgreSQL, not Docker) |
 | Donations, procurement, inventory, receipts | In progress: core backend + pages built and tested in-process; deactivate routes, receipt list/get, donation_receipt/adjustment_damage endpoints, purchases.donation_id missing |
 | Seed script (app.seed), sha256_file helper | Done |
 | Beneficiaries, AES-GCM field encryption | Not started (table exists from 0003) |
 | Distributions, RSA signatures | Not started (tables exist from 0003) |
-| CA, certificates, CRL, mTLS | Not started (table exists from 0003) |
+| CA, certificates, CRL, mTLS | CA script, pki.is_valid, certificate list/get/revoke + CRL built and tested (2026-12-08, documentation/pki.md); issue endpoint and cert-login wait for Q6/Q2; mTLS is I-03 |
 | Real audit log and hash chain | Not started: audit.py is still a stub (audit_logs table exists) |
 | Backups and timed restore | Not started (table exists from 0003) |
 | Admin TOTP (pyotp is installed) | Not started (lowest priority) |
@@ -164,7 +164,7 @@ Docker stack. None of the 2026-12-05 work has been run on the Docker stack.
 | Password-cracking lab (LAB-HASH) | In progress: script done, cracking runs NOT YET RUN |
 
 SEC evidence: SEC-01, 02, 03, 11 PASSED in-process; SEC-06 NOT YET RUN on Docker (app-level
-evidence only); SEC-04, 05, 07, 08, 10, 12 NOT YET RUN; SEC-09 undefined in the repository.
+evidence only); SEC-10 dry run passed on a throwaway stack (team run pending, documentation/pki.md); SEC-04, 05, 07, 08, 12 NOT YET RUN; SEC-09 undefined in the repository.
 
 ## 8. Planned data model (owners agree details in the schema workshop)
 
@@ -231,4 +231,4 @@ objectives of SEC-04 to 08 and 12 are inferred from tickets; confirm in the Impl
 Denied requests are not audited; the login limiter is per-process memory; there is no admin
 unlock for a locked account (locks expire after 15 minutes); nginx blanks the
 X-SSL-Client-Verify and X-SSL-Client-S-DN headers until mTLS is implemented (I-03); the
-temporary self-signed TLS certificate must be replaced by the CA-issued one.
+backend holds the intermediate CA key (read-only) to sign the CRL (documentation/pki.md).
