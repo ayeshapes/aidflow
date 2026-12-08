@@ -37,8 +37,20 @@ services:
       ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-30}
       FIELD_ENCRYPTION_KEY: ${FIELD_ENCRYPTION_KEY:?set FIELD_ENCRYPTION_KEY in .env}
       BACKUP_KEY: ${BACKUP_KEY:?set BACKUP_KEY in .env}
+      # PKI (W-03): where the mounts below put the issuing CA and the CRL folder.
+      PKI_ISSUER_CERT_PATH: /run/pki/intermediate/ca.crt
+      PKI_ISSUER_KEY_PATH: /run/pki/intermediate/ca.key
+      PKI_CRL_DIR: /run/pki/crl
     volumes:
       - ./backend:/app          # source mounted so edits appear instantly
+      # PKI, created by ./scripts/generate_certificates.sh init. ONLY the
+      # intermediate (issuing) CA is mounted, read-only: the backend needs its key
+      # to sign the CRL on revocation (D14). The root CA folder is never mounted.
+      # The CRL folder is writable so revoke can replace the CRL files.
+      # (Before `init` has run, Docker creates these as empty folders and
+      # revoke answers 503 PKI_NOT_CONFIGURED; everything else works.)
+      - ./secrets/pki/intermediate:/run/pki/intermediate:ro
+      - ./secrets/pki/crl:/run/pki/crl
       # Supplier receipt files (SEC-06): named volume, survives container rebuilds.
       # The backend writes only server-generated names here (settings.receipt_dir).
       - aidflow_receipts:/data/receipts
