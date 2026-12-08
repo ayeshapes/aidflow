@@ -11,6 +11,7 @@ Date of run: 2026-11-27. Scope: SEC-01, SEC-02, SEC-03, SEC-11 (plus the support
 | SEC-03 | users table holds only bcrypt hashes, no plaintext | PASS |
 | SEC-11 | Six rapid bad logins return 429 | PASS |
 | SEC-06 | Receipt SHA-256 stored at upload detects a changed file | NOT YET RUN (Docker stack); app-level checks pass, see section |
+| SEC-10 | TLS with the CA-issued certificate (check_tls.sh) | DRY RUN ONLY: 14/15 on a throwaway stack 2026-12-08 (5b needs a 3DES-capable OpenSSL); team run pending, see sec10_tls_evidence.md and pki.md |
 
 Full backend suite at the time of the run:
 ```text

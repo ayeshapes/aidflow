@@ -1,6 +1,6 @@
 # Permission sweep (I-06)
 
-Generated 2026-12-05 07:41 UTC by `scripts/permission_sweep.py`. **Result: PASS**: 45 routes, 225 route x caller checks, 0 problem(s).
+Generated 2026-12-08 11:28 UTC by `scripts/permission_sweep.py`. **Result: PASS**: 48 routes, 240 route x caller checks, 0 problem(s).
 
 Every route of the app is read from `app.routes` and called once per caller, against a throw-away in-memory database with one active user per role. Path parameters use a dummy id (`999999`) and no body, so only the permission decision is measured.
 
@@ -13,6 +13,9 @@ Every route of the app is read from `app.routes` and called once per caller, aga
 | `POST /api/auth/login` | public | allow 422 | allow 422 | allow 422 | allow 422 | allow 422 |
 | `POST /api/auth/logout` | any authenticated | deny 401 | allow 200 | allow 200 | allow 200 | allow 200 |
 | `GET /api/auth/me` | any authenticated | deny 401 | allow 200 | allow 200 | allow 200 | allow 200 |
+| `GET /api/certificates` | view_certificates | deny 401 | allow 200 | deny 403 | allow 200 | allow 200 |
+| `GET /api/certificates/{serial}` | view_certificates | deny 401 | allow 404 | deny 403 | allow 404 | allow 404 |
+| `POST /api/certificates/{serial}/revoke` | revoke_certificates | deny 401 | allow 422 | deny 403 | deny 403 | deny 403 |
 | `GET /api/docs` | public | allow 200 | allow 200 | allow 200 | allow 200 | allow 200 |
 | `HEAD /api/docs` | public | allow 200 | allow 200 | allow 200 | allow 200 | allow 200 |
 | `GET /api/donations` | view_donations | deny 401 | allow 200 | allow 200 | deny 403 | allow 200 |
@@ -58,7 +61,7 @@ Every route of the app is read from `app.routes` and called once per caller, aga
 
 ## Matrix rows with no route yet
 
-These capabilities exist in the matrix but no current route demands them (expected until their tickets land; they are not a failure): `assign_beneficiary`, `manage_backups`, `register_beneficiary`, `revoke_certificates`, `sign_distribution`, `verify_distribution_signature`, `view_audit_log`, `view_beneficiary`, `view_certificates`.
+These capabilities exist in the matrix but no current route demands them (expected until their tickets land; they are not a failure): `assign_beneficiary`, `manage_backups`, `register_beneficiary`, `sign_distribution`, `verify_distribution_signature`, `view_audit_log`, `view_beneficiary`.
 
 ## Expected roles per policy (capability roles come from the matrix literal in `test_permissions.py`)
 
@@ -66,6 +69,8 @@ These capabilities exist in the matrix but no current route demands them (expect
 |---|---|
 | public | everyone, including anonymous |
 | any authenticated | any logged-in role |
+| `view_certificates` | admin, field, auditor |
+| `revoke_certificates` | admin |
 | `view_donations` | admin, warehouse, auditor |
 | `edit_donations` | admin |
 | `record_stock_movements` | warehouse |

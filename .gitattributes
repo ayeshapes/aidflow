@@ -1,2 +1,5 @@
-# Shell scripts must keep LF line endings, or they fail inside Docker/WSL.
+* text=auto eol=lf
 *.sh text eol=lf
+*.png binary
+*.pdf 
+binary

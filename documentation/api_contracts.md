@@ -264,10 +264,15 @@ The payload holds no PII (beneficiary by id only), so these routes need no redac
 |---|---|---|---|---|---|---|
 | GET | /certificates | view_certificates | query: `user_id`, `status` | 200 `Page[Certificate]` (field: own only, via `restrict_to_own` on `user_id`) | — | — |
 | GET | /certificates/{serial} | view_certificates | — | 200 `Certificate` | 404 (incl. not own) | — |
-| POST | /certificates/{serial}/revoke | revoke_certificates | `{reason}` | 200 `Certificate` (revoked; CRL file regenerated, D14) | 404, 409 INVALID_STATE (already revoked) | certificate_revoke |
+| POST | /certificates/{serial}/revoke | revoke_certificates | `{reason}`, one of `unspecified`, `key_compromise`, `affiliation_changed`, `superseded`, `cessation_of_operation` | 200 `Certificate` (revoked; CRL file regenerated, D14) | 404 CERTIFICATE_NOT_FOUND, 409 INVALID_STATE (already revoked), 422, 503 PKI_NOT_CONFIGURED (issuing CA not mounted; nothing changed) | certificate_revoke |
 
 `Certificate` = `{serial, user_id, subject_cn, fingerprint_sha256, status, not_before, not_after, issued_at, revoked_at, revocation_reason, certificate_pem}`.
-Issuing a certificate: see [Needs a decision](#needs-a-decision).
+Built (W-03). `{serial}` is hex, case-insensitive, colons and leading zeros allowed; it is
+stored as lowercase hex without leading zeros. A malformed serial is 404, like an unknown one.
+Issuing a certificate over the API: see [Needs a decision](#needs-a-decision). Until that is
+decided, certificates are issued with `scripts/generate_certificates.sh` and recorded with
+`python -m app.pki_admin register` (audit action `certificate_register`); see
+[pki.md](pki.md).
 
 ## Audit log
 
@@ -331,7 +336,7 @@ receipt_verify, item_create, item_update, item_deactivate, stock_movement_create
 beneficiary_register, beneficiary_view, beneficiary_assign, beneficiary_update,
 beneficiary_deactivate, distribution_create, distribution_update, distribution_cancel,
 distribution_sign, acknowledgment_correct, acknowledgment_verify, certificate_issue,
-certificate_revoke, audit_chain_verify, backup_create, backup_verify, backup_restore,
+certificate_register, certificate_revoke, audit_chain_verify, backup_create, backup_verify, backup_restore,
 cert_login, totp_enroll, totp_enable, totp_login, totp_reset.
 
 ## Open questions
