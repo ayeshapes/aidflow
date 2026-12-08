@@ -45,7 +45,8 @@ chmod +x scripts/*.sh && ln -sf ../../scripts/check_no_private_keys.sh .git/hook
 # 2. Create your local .env (git-ignored) and replace every CHANGE_ME
 cp .env.example .env
 openssl rand -hex 32     # run once per secret: JWT_SECRET, BACKUP_KEY, POSTGRES_PASSWORD
-openssl rand -base64 32  # FIELD_ENCRYPTION_KEY (Saleha confirms the exact format)
+openssl rand -base64 32  # FIELD_ENCRYPTION_KEY: base64 of exactly 32 bytes (AES-256-GCM);
+                         # the backend refuses to start with any other format
 # Pick a POSTGRES_USER and POSTGRES_DB, then make DATABASE_URL match:
 #   postgresql+psycopg2://<user>:<password>@db:5432/<dbname>
 # The host must stay "db". Never use a shared or remote database.

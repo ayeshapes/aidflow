@@ -12,6 +12,7 @@ Date of run: 2026-11-27. Scope: SEC-01, SEC-02, SEC-03, SEC-11 (plus the support
 | SEC-11 | Six rapid bad logins return 429 | PASS |
 | SEC-06 | Receipt SHA-256 stored at upload detects a changed file | NOT YET RUN (Docker stack); app-level checks pass, see section |
 | SEC-10 | TLS with the CA-issued certificate (check_tls.sh) | DRY RUN ONLY: 14/15 on a throwaway stack 2026-12-08 (5b needs a 3DES-capable OpenSSL); team run pending, see sec10_tls_evidence.md and pki.md |
+| SEC-04 | Beneficiary PII encrypted at rest; a field officer sees only their own beneficiaries | NOT YET RUN (Docker stack); app-level checks pass (2026-12-08), see section |
 
 Full backend suite at the time of the run:
 ```text
@@ -405,6 +406,44 @@ exit code: 1
 **Notes**
 - The 5 MB limit is enforced while the backend copies the upload; Starlette has already received the whole request body by then, so nginx `client_max_body_size` is the outer limit (open question for the nginx owner: at least `6m` for `/api/`).
 - `audit.record` is still a stub that only logs, so the `outcome=failure` record is checked by a test spy, not in an `audit_logs` table.
+
+## SEC-04: Beneficiary fields encrypted at rest; officer sees own only
+
+| Field | Content |
+|---|---|
+| **ID** | SEC-04 |
+| **Objective** | From AGENTS.md section 11 and the Progress Report (C1): beneficiary PII (`full_name`, `national_id`, `phone`, `address`) is stored only as AES-256-GCM `v1:` tokens, so a raw `SELECT` shows no plaintext; field officer A cannot read field officer B's beneficiary (404, not 403, D8). (Objective inferred from tickets; confirm in the Implementation Plan.) |
+| **Preconditions** | Stack running; migrations applied; `FIELD_ENCRYPTION_KEY` set to base64 of 32 bytes (`openssl rand -base64 32`); two active field users (e.g. `field1`, `field2`) and an admin. Synthetic data only. |
+| **Steps** | 1. As `field1`, `POST /api/beneficiaries` with a synthetic person. 2. In psql, `SELECT full_name_enc, national_id_enc, phone_enc, address_enc FROM beneficiaries WHERE id = <id>;` 3. As `field2`, `GET /api/beneficiaries/<id>`. 4. As `field2`, `GET /api/beneficiaries`. 5. As `field1`, `GET /api/beneficiaries/<id>`. 6. As admin and as auditor, `GET /api/beneficiaries/<id>`. |
+| **Expected result** | Step 1: `201`, `assigned_officer_id` = field1, full values returned. Step 2: every column starts with `v1:`; the submitted values appear nowhere. Step 3: `404 BENEFICIARY_NOT_FOUND`, the same body as for id 999999. Step 4: the row is not listed. Step 5: `200` with full values, and a `beneficiary_view` audit entry. Step 6: admin sees masked values (last 4 characters), auditor sees `null` for all four PII fields. |
+| **Actual result (Docker stack)** | Not run: Docker was not available in the environment that built this feature. |
+| **Pass / Fail** | **NOT YET RUN** (Docker stack). App-level checks below passed. |
+| **Date** | 2026-12-08 (app-level checks only) |
+| **Tester** | App-level run by the assistant. Team member to repeat on the stack and initial: ________ |
+
+**Commands for the Docker stack run** (from the repo root; replace `<token-f1>`, `<token-f2>`, `<id>`)
+```bash
+curl -sk -X POST https://localhost/api/beneficiaries -H "Authorization: Bearer <token-f1>" \
+  -H "Content-Type: application/json" \
+  -d '{"full_name":"Synthetic Person Alpha","national_id":"00000-0000000-1","phone":"+92 300 0000001","address":"House 1, Synthetic Street","household_size":5,"region":"Test Region North"}'
+docker compose exec db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+  -c "SELECT id, full_name_enc, national_id_enc, phone_enc, address_enc FROM beneficiaries WHERE id = <id>;"
+curl -sk https://localhost/api/beneficiaries/<id> -H "Authorization: Bearer <token-f2>"   # expect 404
+curl -sk https://localhost/api/beneficiaries -H "Authorization: Bearer <token-f2>"        # row not listed
+```
+
+**App-level evidence** (`app/tests/test_beneficiaries.py`, `app/tests/test_crypto.py`; output in
+`documentation/evidence/SEC-04/pytest_sec04.txt`, 22 passed on 2026-12-08):
+- `test_sec04_raw_select_shows_only_v1_tokens`: registers through the API, then `SELECT * FROM beneficiaries` with raw SQL; every PII column starts with `v1:`, no submitted value appears in the row, and the name token does not decrypt with the address context.
+- `test_sec04_officer_a_cannot_read_officer_b_beneficiary`: 404 with a body identical to a missing id; no audit entry; officer B still gets 200.
+- `test_sec04_officer_list_contains_only_own_rows`: the list is scoped, and filtering by another officer's id returns nothing.
+- `test_sec04_no_pii_in_audit_details`: no PII value and no `v1:` token reaches `audit.record`.
+- `test_tampered_row_is_refused_not_shown`: a token moved to another column (raw `UPDATE`) gives `500 DECRYPTION_FAILED`, never the data.
+- `test_crypto.py`: round trip, random nonce, flipped bytes at 7 positions, wrong context, wrong key, truncated and malformed tokens all raise `ValueError`; a bad `FIELD_ENCRYPTION_KEY` stops startup.
+
+**Notes**
+- `audit.record` is still a stub that only logs, so `beneficiary_view` is checked by a test spy, not in an `audit_logs` table.
+- Key rotation is not implemented: the `v1:` prefix leaves room for a `v2:` format or key id later.
 
 ## Observations and limitations
 

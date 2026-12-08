@@ -228,6 +228,15 @@ lists pass through `scope_beneficiaries` (field sees only assigned people).
 `Beneficiary` = `{id, full_name, national_id, phone, address, household_size, region, status, assigned_officer_id, registered_by, created_at}`.
 Editing and deactivating: see [Needs a decision](#needs-a-decision).
 
+Built (backend/app/api/beneficiaries.py, 2026-12-08). As built:
+- Missing and not-own ids both give **404 BENEFICIARY_NOT_FOUND** with the same body (D8).
+- For the auditor the four PII fields are `null` (not removed from the body); their rows are never decrypted.
+- "Officer not an active field user" is **422 VALIDATION_ERROR** (unknown id, inactive user, or a non-field role).
+- Limits: `full_name` 1-120, `national_id` digits and `-` (5-20), `phone` as donors, `address` up to 255,
+  `household_size` 1-50, `region` 1-60 (letters, digits, spaces, `. , ' -`); unknown fields are 422.
+- A stored token that fails decryption (tampered row) gives **500 DECRYPTION_FAILED**; the row id is logged, never the token.
+- Audit details: `beneficiary_register` `{assigned_officer_id}`, `beneficiary_assign` `{officer_id, previous_officer_id}`, `beneficiary_view` none. Ids only, never PII.
+
 ## Distributions
 
 All write routes also require `can_sign_distribution` (caller is `officer_id`) and that the
