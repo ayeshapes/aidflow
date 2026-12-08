@@ -1,6 +1,7 @@
 import { Route, Routes } from "react-router-dom";
 import ProtectedRoute from "./auth/ProtectedRoute.jsx";
 import Layout from "./components/Layout.jsx";
+import Beneficiaries from "./pages/Beneficiaries.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 import Donations from "./pages/Donations.jsx";
 import Inventory from "./pages/Inventory.jsx";
@@ -34,6 +35,10 @@ export default function App() {
           </Route>
           <Route element={<ProtectedRoute capability="view_inventory" />}>
             <Route path="inventory" element={<Inventory />} />
+          </Route>
+
+          <Route element={<ProtectedRoute capability="view_beneficiary" />}>
+            <Route path="beneficiaries" element={<Beneficiaries />} />
           </Route>
 
           <Route path="*" element={<NotFound />} />
