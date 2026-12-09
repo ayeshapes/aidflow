@@ -41,6 +41,21 @@
 # =============================================================================
 set -u
 
+# ---- Git Bash / MSYS on Windows -------------------------------------------
+# MSYS rewrites arguments that look like POSIX paths before calling a Windows
+# program such as openssl.exe. That is wanted for file paths (/c/x -> C:/x) but
+# breaks certificate subjects ("/O=AidFlow/CN=x" -> "C:/Program Files/Git/O=...").
+# So: keep path conversion ON (do not set MSYS_NO_PATHCONV), and exclude only
+# arguments that start like a subject. No effect on Linux or macOS.
+case "$(uname -s 2>/dev/null)" in
+  MINGW*|MSYS*|CYGWIN*)
+    unset MSYS_NO_PATHCONV
+    export MSYS2_ARG_CONV_EXCL="/O=;/CN=;/C="
+    ;;
+esac
+# native_path PATH: a path openssl.exe can open (C:/dir/file on Windows, unchanged elsewhere).
+native_path() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else printf '%s\n' "$1"; fi; }
+
 usage() { echo "Usage: $0 <ca.pem> [host]" >&2; exit 2; }
 [ $# -ge 1 ] && [ $# -le 2 ] || usage
 CA_ARG="$1"
@@ -48,7 +63,7 @@ HOST="${2:-localhost}"
 
 # Resolve the CA path BEFORE changing directory (the user's cwd may differ).
 [ -f "$CA_ARG" ] || { echo "ERROR: CA file not found: $CA_ARG" >&2; exit 2; }
-CA="$(cd "$(dirname "$CA_ARG")" && pwd)/$(basename "$CA_ARG")"
+CA="$(native_path "$(cd "$(dirname "$CA_ARG")" && pwd)/$(basename "$CA_ARG")")"
 if grep -q "PRIVATE KEY" "$CA"; then
   echo "ERROR: $CA_ARG contains a private key. Pass the CA's PUBLIC certificate only." >&2
   exit 2
