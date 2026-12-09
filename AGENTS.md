@@ -52,9 +52,10 @@ backend/app/core/              config.py (settings from env), errors.py (AppErro
                                (THE capability table), rate_limit.py, security.py (bcrypt, JWT)
 backend/app/models/            user.py, token_denylist.py (register every model in __init__.py)
 backend/app/schemas/           Pydantic models; pagination.py defines Page[T]
-backend/app/services/          audit.py (STUB), auth.py, users.py, pagination.py
+backend/app/services/          audit.py (hash chain, verify_chain), auth.py, users.py, pagination.py
 backend/app/db/                base.py (Base), session.py (get_db)
 backend/app/create_admin.py    first admin, hidden password prompt
+backend/app/verify_audit.py    audit chain check (SEC-08): python -m app.verify_audit
 backend/app/tests/             pytest suite (244 tests passed on the merged tree)
 backend/alembic/versions/      0001 users+denylist, 0002 login lockout (next: 0003)
 frontend/src/api/client.js     apiFetch: the only place that talks to the backend
@@ -65,7 +66,7 @@ frontend/src/test-utils.jsx    mockApi, json, apiError, page helpers for page te
 nginx/                         aidflow.conf, snippets/ (TLS 1.2/1.3, security headers)
 scripts/                       dev.sh, dev_self_signed_cert.sh, generate_certificates.sh (CA),
                                permission_sweep.py, check_no_private_keys.sh, check_tls.sh, test_*.sh
-documentation/                 HANDOFF.md, testing_report.md, sec10_tls_evidence.md, evidence/
+documentation/                 HANDOFF.md, testing_report.md, sec10_tls_evidence.md, audit_chain.md, evidence/
 secrets/                       git-ignored; only README.md is tracked
 ```
 
@@ -111,9 +112,11 @@ auditor none. Helpers: OWN_ONLY, is_own_only (permissions.py). Unknown role = no
 - Schemas: Create models use `ConfigDict(extra="forbid")`; Out models use from_attributes.
 - Models: `Mapped[...]`, named CheckConstraints, `_utcnow` default, timezone-aware DateTime.
 - Audit: `audit.record(db, action, *, actor_id, target, outcome="success", details=None)`
-  is called after every state change (it is a stub that only logs until ticket F-06). A
-  failure record must be committed even when the request then errors. Never put passwords,
-  tokens, hashes or keys in details.
+  is called after every state change. It appends a hash-chained row to audit_logs and
+  COMMITS (so failure records survive the error that follows); pass `commit=False` only to
+  keep it inside your own single transaction (app.seed). Never put passwords, tokens,
+  hashes, keys or PII in details. Tests that only check the call keep using a spy on
+  audit.record. Design: documentation/audit_chain.md.
 - Tests: copy the fixtures in tests/test_permissions.py (StaticPool SQLite engine, one user
   per role, create_access_token, get_db override). SEC-01 (test_security.py) fails any route
   without an auth dependency; deliberately public routes go in PUBLIC_ROUTES.
@@ -156,7 +159,7 @@ Docker stack. None of the 2026-12-05 work has been run on the Docker stack.
 | Beneficiaries, AES-GCM field encryption | In progress (2026-12-08): services/crypto.py, register/list/get/assign API and Beneficiaries page built and tested in-process; PATCH and deactivate wait for Q6 |
 | Distributions, RSA signatures | Not started (tables exist from 0003) |
 | CA, certificates, CRL, mTLS | CA script, pki.is_valid, certificate list/get/revoke + CRL built and tested (2026-12-08, documentation/pki.md); issue endpoint and cert-login wait for Q6/Q2; mTLS is I-03 |
-| Real audit log and hash chain | Not started: audit.py is still a stub (audit_logs table exists) |
+| Real audit log and hash chain | Built and tested (2026-12-09, W-02): audit.record writes chained rows under a PostgreSQL advisory lock; GET /audit-logs, POST /audit-logs/verify, python -m app.verify_audit; documentation/audit_chain.md. SEC-08 passed on local PostgreSQL, Docker run pending. Audit page (frontend) not built |
 | Backups and timed restore | Not started (table exists from 0003) |
 | Admin TOTP (pyotp is installed) | Not started (lowest priority) |
 | Risk assessment (documentation/risk/) | In progress: draft, scores are starting values for team review |
@@ -164,7 +167,7 @@ Docker stack. None of the 2026-12-05 work has been run on the Docker stack.
 | Password-cracking lab (LAB-HASH) | In progress: script done, cracking runs NOT YET RUN |
 
 SEC evidence: SEC-01, 02, 03, 11 PASSED in-process; SEC-04 and SEC-06 NOT YET RUN on Docker (app-level
-evidence only); SEC-10 dry run passed on a throwaway stack (team run pending, documentation/pki.md); SEC-05, 07, 08, 12 NOT YET RUN; SEC-09 undefined in the repository.
+evidence only); SEC-10 dry run passed on a throwaway stack (team run pending, documentation/pki.md); SEC-08 passed on local PostgreSQL 16 (Docker stack run pending, documentation/audit_chain.md); SEC-05, 07, 12 NOT YET RUN; SEC-09 undefined in the repository.
 
 ## 8. Planned data model (owners agree details in the schema workshop)
 
@@ -202,6 +205,8 @@ services/signing.py    sign(private_key_pem: bytes, payload: bytes) -> bytes
                        verify(certificate_pem: bytes, payload: bytes, signature: bytes) -> bool
 services/pki.py        is_valid(db, serial: str) -> bool   # active, not expired, not in CRL
 services/audit.py      record(db, action, *, actor_id, target, outcome="success", details=None)
+                       (optional keyword commit=True; app.seed passes False)
+                       verify_chain(db, from_id=None, to_id=None) -> {valid, checked, first_bad_id, head_hash}
 ```
 
 The handoff guide calls some of these "frozen stubs"; in the merged tree only audit.py
@@ -231,4 +236,6 @@ objectives of SEC-04 to 08 and 12 are inferred from tickets; confirm in the Impl
 Denied requests are not audited; the login limiter is per-process memory; there is no admin
 unlock for a locked account (locks expire after 15 minutes); nginx blanks the
 X-SSL-Client-Verify and X-SSL-Client-S-DN headers until mTLS is implemented (I-03); the
-backend holds the intermediate CA key (read-only) to sign the CRL (documentation/pki.md).
+backend holds the intermediate CA key (read-only) to sign the CRL (documentation/pki.md);
+the audit chain can be rebuilt by someone with full database control, and rows cut off its
+end are only caught with `verify_audit --expect-head` (documentation/audit_chain.md).

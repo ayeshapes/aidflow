@@ -1,0 +1,19 @@
+# SEC-08 newest 3 audit rows (auditor)
+HTTP 200
+{"items": [{"id": 3, "created_at": "2026-12-09T07:04:43.950501Z", "actor_id": 1, "action": "user_create", "target": "sec08-field-50dd90", "outcome": "success", "details": {"role": "field"}, "prev_hash": "15b314df9a74eef7f25df1f2ee2464330ef2eda212a62cd9217ecdc5f4a4ea2b", "entry_hash": "b9895c2d818704fdee35d522cabcef8002925fd0ed5e7c98ecf6cb131ff4093a"}, {"id": 2, "created_at": "2026-12-09T07:04:43.610778Z", "actor_id": null, "action": "login_failure", "target": "sec08-admin-50dd90", "outcome": "failure", "details": {"reason": "bad_password"}, "prev_hash": "20720b5b0d8a0609fde6bfc269c60bf28027b7dff3245d1d6cb59f9c6ab4e0dd", "entry_hash": "15b314df9a74eef7f25df1f2ee2464330ef2eda212a62cd9217ecdc5f4a4ea2b"}, {"id": 1, "created_at": "2026-12-09T07:04:43.252015Z", "actor_id": 1, "action": "login_success", "target": "sec08-admin-50dd90", "outcome": "success", "details": null, "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000", "entry_hash": "20720b5b0d8a0609fde6bfc269c60bf28027b7dff3245d1d6cb59f9c6ab4e0dd"}], "total": 3, "page": 1, "page_size": 3}
+
+# SEC-08 verify before tampering (auditor)
+HTTP 200
+{"valid": true, "checked": 3, "first_bad_id": null, "head_hash": "b9895c2d818704fdee35d522cabcef8002925fd0ed5e7c98ecf6cb131ff4093a"}
+
+# tampered: raw SQL UPDATE audit_logs SET outcome='success' ... WHERE id = 2
+
+# SEC-08 verify after tampering (auditor)
+HTTP 200
+{"valid": false, "checked": 2, "first_bad_id": 2, "head_hash": "20720b5b0d8a0609fde6bfc269c60bf28027b7dff3245d1d6cb59f9c6ab4e0dd"}
+
+$ python -m app.verify_audit
+rows checked : 2
+head hash    : 20720b5b0d8a0609fde6bfc269c60bf28027b7dff3245d1d6cb59f9c6ab4e0dd
+RESULT       : TAMPERED - first broken row id = 2
+exit code: 1
