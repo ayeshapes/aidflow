@@ -166,6 +166,16 @@ bash scripts/test_a05_config.sh              # nginx / HTTPS rules (A-05)
 # forgets its auth dependency fails it; a deliberately public one goes in PUBLIC_ROUTES there.
 ```
 
+### Audit log (tickets F-06, W-02)
+Every state change writes a row to `audit_logs`, chained with SHA-256 to the row before it.
+Admins and auditors read it at `GET /api/audit-logs` and check it with `POST /api/audit-logs/verify`.
+From the command line (read-only, exit code 1 if a row was altered):
+```bash
+docker compose run --rm backend python -m app.verify_audit
+docker compose run --rm backend python -m app.verify_audit --expect-head <head hash saved earlier>
+```
+Details and limitations: `documentation/audit_chain.md`. SEC-08 steps: `documentation/testing_report.md`.
+
 ## Backend layout (`backend/app`)
 | Folder | Purpose |
 |---|---|

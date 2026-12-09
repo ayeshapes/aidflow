@@ -1,6 +1,6 @@
 # Permission sweep (I-06)
 
-Generated 2026-12-08 16:04 UTC by `scripts/permission_sweep.py`. **Result: PASS**: 52 routes, 260 route x caller checks, 0 problem(s).
+Generated 2026-12-09 07:04 UTC by `scripts/permission_sweep.py`. **Result: PASS**: 54 routes, 270 route x caller checks, 0 problem(s).
 
 Every route of the app is read from `app.routes` and called once per caller, against a throw-away in-memory database with one active user per role. Path parameters use a dummy id (`999999`) and no body, so only the permission decision is measured.
 
@@ -10,6 +10,8 @@ Every route of the app is read from `app.routes` and called once per caller, aga
 
 | Route | Policy | anonymous | admin | warehouse | field | auditor |
 |---|---|---|---|---|---|---|
+| `GET /api/audit-logs` | view_audit_log | deny 401 | allow 200 | deny 403 | deny 403 | allow 200 |
+| `POST /api/audit-logs/verify` | view_audit_log | deny 401 | allow 200 | deny 403 | deny 403 | allow 200 |
 | `POST /api/auth/login` | public | allow 422 | allow 422 | allow 422 | allow 422 | allow 422 |
 | `POST /api/auth/logout` | any authenticated | deny 401 | allow 200 | allow 200 | allow 200 | allow 200 |
 | `GET /api/auth/me` | any authenticated | deny 401 | allow 200 | allow 200 | allow 200 | allow 200 |
@@ -65,12 +67,13 @@ Every route of the app is read from `app.routes` and called once per caller, aga
 
 ## Matrix rows with no route yet
 
-These capabilities exist in the matrix but no current route demands them (expected until their tickets land; they are not a failure): `manage_backups`, `sign_distribution`, `verify_distribution_signature`, `view_audit_log`.
+These capabilities exist in the matrix but no current route demands them (expected until their tickets land; they are not a failure): `manage_backups`, `sign_distribution`, `verify_distribution_signature`.
 
 ## Expected roles per policy (capability roles come from the matrix literal in `test_permissions.py`)
 
 | Policy | Roles |
 |---|---|
+| `view_audit_log` | admin, auditor |
 | public | everyone, including anonymous |
 | any authenticated | any logged-in role |
 | `view_beneficiary` | admin, field, auditor |

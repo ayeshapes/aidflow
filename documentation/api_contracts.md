@@ -292,6 +292,13 @@ decided, certificates are issued with `scripts/generate_certificates.sh` and rec
 
 `AuditEntry` = `{id, created_at, actor_id, action, target, outcome, details, prev_hash, entry_hash}`.
 
+Built in W-02 (2026-12-09). `from` and `to` are ISO date-times and inclusive; other filters are
+exact matches; `outcome` must be `success`, `failure` or `denied` (else 422). Verify accepts no
+body or `{}`; `from_id`/`to_id` must be at least 1 and `from_id <= to_id` (else 422); unknown
+keys are 422. The `audit_chain_verify` entry has target `audit_log:chain` and details
+`{from_id, to_id, valid, checked, first_bad_id, head_hash}`. Chain format, locking and
+limitations: [audit_chain.md](audit_chain.md).
+
 ## Backups
 
 | Method | Path | Capability | Request | Response | Errors | Audit action |
@@ -367,3 +374,4 @@ cert_login, totp_enroll, totp_enable, totp_login, totp_reset.
 | Q13 | The purchases task asks for an optional `donation_id` (must exist and not be void). `purchases` has no such column. Add it (migration, model change) in a later task? | Not built; `donation_id` in a purchase body is 422. A donation's "cancelled" state is `void` in the model. |
 | Q14 | The stock task says adjustments store reason "adjustment", but the model CHECK allows only `adjustment_count` and `adjustment_damage` (no migration in a module task). Also, AGENTS.md section 10 has no `note` parameter on `apply_movement`, but adjustments must store their written reason. | Adjustments are stored as `adjustment_count` for both directions, with the written reason in `note`. `apply_movement` gained an optional keyword `note=None` (existing call shape unchanged); AGENTS.md section 10 should get the same one-word addition. `adjustment_damage` and `donation_receipt` have no endpoint yet. |
 | Q15 | The receipts task asks for `GET /receipts/{id}/verify`; D9 says verification endpoints are `POST` (they write an audit entry). | Built as `GET` per the task, still audited. Change D9 or the route when the team decides. The receipts list and single-receipt reads are not built yet. nginx `client_max_body_size` must be at least `6m` for `/api/` or uploads near 5 MB are refused by nginx with its own 413. |
+| Q16 | `audit.record` gained an optional keyword `commit=True` (W-02), so `app.seed` can keep its single transaction. The plan's signature `record(db, user_id, action, entity, entity_id, details)` still differs from the code (HANDOFF section 3, point 1). | Code form kept, all callers unchanged; only `app.seed` passes `commit=False`. Update the Implementation Plan to the code form. Other audit decisions (fail-loud on a failed audit write, where the head hash is kept): audit_chain.md, A1 to A5. |

@@ -13,6 +13,7 @@ Date of run: 2026-11-27. Scope: SEC-01, SEC-02, SEC-03, SEC-11 (plus the support
 | SEC-06 | Receipt SHA-256 stored at upload detects a changed file | NOT YET RUN (Docker stack); app-level checks pass, see section |
 | SEC-10 | TLS with the CA-issued certificate (check_tls.sh) | DRY RUN ONLY: 14/15 on a throwaway stack 2026-12-08 (5b needs a 3DES-capable OpenSSL); team run pending, see sec10_tls_evidence.md and pki.md |
 | SEC-04 | Beneficiary PII encrypted at rest; a field officer sees only their own beneficiaries | NOT YET RUN (Docker stack); app-level checks pass (2026-12-08), see section |
+| SEC-08 | An altered audit row fails hash-chain verification | NOT YET RUN (Docker stack); passed on local PostgreSQL 16 and in-process (2026-12-09), see section |
 
 Full backend suite at the time of the run:
 ```text
@@ -444,6 +445,68 @@ curl -sk https://localhost/api/beneficiaries -H "Authorization: Bearer <token-f2
 **Notes**
 - `audit.record` is still a stub that only logs, so `beneficiary_view` is checked by a test spy, not in an `audit_logs` table.
 - Key rotation is not implemented: the `v1:` prefix leaves room for a `v2:` format or key id later.
+
+## SEC-08: Altered audit row fails chain verification
+
+| Field | Content |
+|---|---|
+| **ID** | SEC-08 |
+| **Objective** | Implementation Plan section 9: "Altered audit row fails chain verification" (Warisha, script). Every `audit_logs` row stores `prev_hash` and `entry_hash = SHA-256(prev_hash + canonical entry)`; changing any value of a row directly in the database makes `POST /api/audit-logs/verify` and `python -m app.verify_audit` report that row as the first broken one. Design: [audit_chain.md](audit_chain.md). |
+| **Preconditions** | Stack running; migrations applied; seed users `admin1` and `auditor1` (`python -m app.seed`); a few audited actions done (log in, create a user, one failed login). Synthetic data only. |
+| **Steps** | 1. As auditor, `GET /api/audit-logs?page_size=5` and note the id of a middle row. 2. As auditor, `POST /api/audit-logs/verify`. 3. `python -m app.verify_audit` and save the head hash. 4. In psql, change that row: `UPDATE audit_logs SET outcome = 'success' WHERE id = <id>;` 5. Verify again over the API. 6. `python -m app.verify_audit`. |
+| **Expected result** | Step 2: `200`, `valid: true`, `first_bad_id: null`. Step 3: `RESULT : OK - chain intact`, exit code `0`. Step 5: `200`, `valid: false`, `first_bad_id` = the changed id; a new `audit_chain_verify` entry with `outcome=failure`. Step 6: `TAMPERED - first broken row id = <id>`, exit code `1`. |
+| **Actual result (Docker stack)** | Not run: Docker was not available in the environment that built this feature. |
+| **Pass / Fail** | **NOT YET RUN** (Docker stack). Real-PostgreSQL and in-process checks below passed. |
+| **Date** | 2026-12-09 (local PostgreSQL 16 and in-process) |
+| **Tester** | Run by the assistant. Team member to repeat on the stack and initial: ________ |
+
+**Commands for the Docker stack run** (from the repo root; replace `<token>` and `<id>`)
+```bash
+curl -sk -H "Authorization: Bearer <token>" "https://localhost/api/audit-logs?page_size=5"
+curl -sk -X POST -H "Authorization: Bearer <token>" https://localhost/api/audit-logs/verify
+docker compose run --rm backend python -m app.verify_audit; echo "exit code: $?"
+docker compose exec db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+  -c "UPDATE audit_logs SET outcome = 'success' WHERE id = <id>;"
+curl -sk -X POST -H "Authorization: Bearer <token>" https://localhost/api/audit-logs/verify
+docker compose run --rm backend python -m app.verify_audit; echo "exit code: $?"
+```
+After the demo the chain stays broken in that database (rows cannot be fixed without
+rebuilding it). Use a throwaway database for the demo, or reset the dev database with
+`docker compose down -v` afterwards.
+
+**Real-PostgreSQL evidence** (PostgreSQL 16.15 on the build machine, not the Docker stack;
+migrations 0001 to 0003 applied; script [evidence/SEC-08/sec08_replay.py](evidence/SEC-08/sec08_replay.py),
+full output [evidence/SEC-08/app_replay.txt](evidence/SEC-08/app_replay.txt)):
+```text
+# SEC-08 verify before tampering (auditor)
+HTTP 200
+{"valid": true, "checked": 3, "first_bad_id": null, "head_hash": "b9895c2d818704fdee35d522cabcef8002925fd0ed5e7c98ecf6cb131ff4093a"}
+
+# tampered: raw SQL UPDATE audit_logs SET outcome='success' ... WHERE id = 2
+
+# SEC-08 verify after tampering (auditor)
+HTTP 200
+{"valid": false, "checked": 2, "first_bad_id": 2, "head_hash": "20720b5b0d8a0609fde6bfc269c60bf28027b7dff3245d1d6cb59f9c6ab4e0dd"}
+
+$ python -m app.verify_audit
+rows checked : 2
+head hash    : 20720b5b0d8a0609fde6bfc269c60bf28027b7dff3245d1d6cb59f9c6ab4e0dd
+RESULT       : TAMPERED - first broken row id = 2
+exit code: 1
+```
+
+**Automated tests** (`app/tests/test_audit.py`; output in
+[evidence/SEC-08/pytest_test_audit_sqlite.txt](evidence/SEC-08/pytest_test_audit_sqlite.txt), 43 passed, and
+[evidence/SEC-08/pytest_concurrency_postgres.txt](evidence/SEC-08/pytest_concurrency_postgres.txt), 1 passed on PostgreSQL):
+- `test_sec08_altered_audit_row_fails_chain_verification`: changing `details`, `action`, `target`, `outcome`, `actor_id` or `created_at` of row 3 of 6 with raw SQL is reported as `first_bad_id` = row 3.
+- `test_sec08_recomputing_the_altered_rows_own_hash_is_caught_at_the_next_row`, `..._deleting_a_middle_row_...`, `..._swapping_two_rows_...`: forging the row's own hash, deleting a row and swapping two rows are all caught.
+- `test_sec08_verify_endpoint_reports_tampering_with_200_and_a_failure_entry`: the API answers 200 with `valid: false` and writes `audit_chain_verify` with `outcome=failure` (D9).
+- `test_cli_ok_tampered_and_head_checks`: exit codes 0 and 1, and `--expect-head` catches rows cut off the end.
+- `test_concurrent_writers_never_chain_from_the_same_row` (PostgreSQL only): 30 parallel writers, no forked chain. With the advisory lock removed this test failed, so the lock is what prevents it.
+
+**Notes**
+- `audit.record` is now real, so the `outcome=failure` records mentioned for SEC-06 and the `beneficiary_view` entry in SEC-04 are written to `audit_logs` too. Those module tests still check them with a spy.
+- Limitations (full database control can rebuild the chain; a cut tail needs `--expect-head`) are in [audit_chain.md](audit_chain.md).
 
 ## Observations and limitations
 
