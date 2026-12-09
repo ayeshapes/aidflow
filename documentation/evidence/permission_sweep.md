@@ -1,6 +1,6 @@
 # Permission sweep (I-06)
 
-Generated 2026-12-09 07:04 UTC by `scripts/permission_sweep.py`. **Result: PASS**: 54 routes, 270 route x caller checks, 0 problem(s).
+Generated 2026-12-09 08:41 UTC by `scripts/permission_sweep.py`. **Result: PASS**: 60 routes, 300 route x caller checks, 0 problem(s).
 
 Every route of the app is read from `app.routes` and called once per caller, against a throw-away in-memory database with one active user per role. Path parameters use a dummy id (`999999`) and no body, so only the permission decision is measured.
 
@@ -22,6 +22,12 @@ Every route of the app is read from `app.routes` and called once per caller, aga
 | `GET /api/certificates` | view_certificates | deny 401 | allow 200 | deny 403 | allow 200 | allow 200 |
 | `GET /api/certificates/{serial}` | view_certificates | deny 401 | allow 404 | deny 403 | allow 404 | allow 404 |
 | `POST /api/certificates/{serial}/revoke` | revoke_certificates | deny 401 | allow 422 | deny 403 | deny 403 | deny 403 |
+| `GET /api/distributions` | sign_distribution | deny 401 | deny 403 | deny 403 | allow 200 | deny 403 |
+| `POST /api/distributions` | sign_distribution | deny 401 | deny 403 | deny 403 | allow 422 | deny 403 |
+| `GET /api/distributions/{distribution_id}` | sign_distribution | deny 401 | deny 403 | deny 403 | allow 404 | deny 403 |
+| `PATCH /api/distributions/{distribution_id}` | sign_distribution | deny 401 | deny 403 | deny 403 | allow 422 | deny 403 |
+| `POST /api/distributions/{distribution_id}/cancel` | sign_distribution | deny 401 | deny 403 | deny 403 | allow 422 | deny 403 |
+| `POST /api/distributions/{distribution_id}/complete` | sign_distribution | deny 401 | deny 403 | deny 403 | allow 404 | deny 403 |
 | `GET /api/docs` | public | allow 200 | allow 200 | allow 200 | allow 200 | allow 200 |
 | `HEAD /api/docs` | public | allow 200 | allow 200 | allow 200 | allow 200 | allow 200 |
 | `GET /api/donations` | view_donations | deny 401 | allow 200 | allow 200 | deny 403 | allow 200 |
@@ -67,7 +73,7 @@ Every route of the app is read from `app.routes` and called once per caller, aga
 
 ## Matrix rows with no route yet
 
-These capabilities exist in the matrix but no current route demands them (expected until their tickets land; they are not a failure): `manage_backups`, `sign_distribution`, `verify_distribution_signature`.
+These capabilities exist in the matrix but no current route demands them (expected until their tickets land; they are not a failure): `manage_backups`, `verify_distribution_signature`.
 
 ## Expected roles per policy (capability roles come from the matrix literal in `test_permissions.py`)
 
@@ -81,6 +87,7 @@ These capabilities exist in the matrix but no current route demands them (expect
 | `assign_beneficiary` | admin |
 | `view_certificates` | admin, field, auditor |
 | `revoke_certificates` | admin |
+| `sign_distribution` | field |
 | `view_donations` | admin, warehouse, auditor |
 | `edit_donations` | admin |
 | `record_stock_movements` | warehouse |

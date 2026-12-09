@@ -521,3 +521,20 @@ exit code: 1
 
 `app/tests/test_login_protection.py` (23 tests): sliding-window behaviour, per-IP and per-username keys, `Retry-After`, lockout after 5 consecutive failures, 15-minute expiry, reset on success, lockout audit event, identical responses for locked and unknown accounts.
 Migration `0002` was checked on SQLite and PostgreSQL (upgrade, downgrade, existing-row backfill, no model/migration drift), and 12 simultaneous wrong guesses on PostgreSQL were counted exactly (no lost updates, one lockout event).
+
+## Supporting S-02 tests (distributions, 2026-12-09)
+
+Not a SEC id. The S-02 "done when" is: over-distribution returns 409 and leaves stock unchanged.
+Evidence: [evidence/distribution_concurrency.md](evidence/distribution_concurrency.md).
+
+- `app/tests/test_distributions.py` (69 tests, SQLite): every route for every role and no token
+  (field 2xx, others 403, no token 401); completing writes one OUT movement per line and the status
+  change in one commit; over-distribution is 409 `STOCK_TOO_LOW` with no movement, no stock change and
+  the draft kept; an injected failure on the second line rolls back the first; another officer's
+  distribution is 404 exactly like a missing one (D8); the beneficiary must be own and active at create
+  and at complete; audit entries carry ids and quantities only (no PII, no free-text reason); the real
+  hash-chained audit row is written and the chain still verifies.
+- `app/tests/test_distribution_concurrency.py` (PostgreSQL only): 25 parallel completions against 10
+  units, exactly 10 succeed. Passed on local PostgreSQL 16; Docker stack run pending.
+- Migration 0004 was checked on SQLite (model/migration drift test, downgrade to 0002 and up again)
+  and on PostgreSQL 16 (upgrade, downgrade to 0003, upgrade).

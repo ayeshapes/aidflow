@@ -20,7 +20,7 @@ person agrees; record agreement by changing the status to **agreed (name, date)*
 | D3 | Beneficiary PII is encrypted with AES-256-GCM, random 12-byte nonce, key `FIELD_ENCRYPTION_KEY` (base64 of 32 random bytes), token `v1:` + base64(nonce + ciphertext + tag), AAD = `context` = `table.column` (e.g. `beneficiaries.full_name`). | AGENTS §9 | default, confirm | Beneficiaries stream owner |
 | D4 | Acknowledgments are signed with RSA-PSS (SHA-256) using the officer's certificate key, over a canonical JSON payload (sorted keys, `,` and `:` separators, UTF-8). A correction is a new version that points at the previous one; nothing is overwritten. | AGENTS §9 | default, confirm | Distributions stream owner and PKI stream owner |
 | D5 | Audit chain: `entry_hash = SHA-256(prev_hash + canonical entry)`, appended under a lock; the first `prev_hash` is 64 zeros. | AGENTS §9 | default, confirm | Audit stream owner |
-| D6 | Signing a distribution completes it: in one transaction the server stores acknowledgment v1, calls `apply_movement(OUT, reason="distribution", reference_id=distribution.id)` for each line, and sets status `signed`. STOCK_TOO_LOW on any line rolls back all of it. (Q4) | this doc | default, confirm | Distributions and Inventory stream owners |
+| D6 | **Revised by S-02 (2026-12-09), confirm.** Completing a distribution reduces stock, as a step of its own before signing, following the Implementation Plan (3.4: draft → completed → signed; tickets S-02 complete, S-03 sign). `POST /distributions/{id}/complete` calls `apply_movement(OUT, reason="distribution", reference_id=distribution.id)` for each line (item_id order) and sets status `completed` in one transaction; STOCK_TOO_LOW on any line rolls back all of it. Signing (S-03) then needs status `completed` and moves no stock. The earlier draft of D6 (signing completes it and moves stock) is replaced; migration 0004 adds the `completed` status. (Q4) | Implementation Plan 3.4, S-02 | default, confirm | Distributions and Inventory stream owners; Ayesha (migration 0004) |
 | D7 | The officer's private key never reaches the server. The client fetches the canonical payload, signs it on the officer's device, and sends payload + signature + certificate serial; the server verifies with `signing.verify` and `pki.is_valid` before storing. `signing.sign` is used by tests and the officer-side tool only. (Q2) | this doc | default, confirm | PKI stream owner |
 | D8 | A field officer asking for a row that is not theirs (beneficiary, distribution, certificate) gets **404 NOT_FOUND**, not 403, so they cannot learn which ids exist. | this doc | default, confirm | Ayesha (Auth & RBAC) |
 | D9 | Verification endpoints (receipt hash, signature, audit chain, backup) are `POST`, write an audit entry with `outcome` `success` (verified) or `failure` (mismatch), and return 200 with the result in both cases. | this doc | default, confirm | Audit stream owner |
@@ -239,23 +239,33 @@ Built (backend/app/api/beneficiaries.py, 2026-12-08). As built:
 
 ## Distributions
 
-All write routes also require `can_sign_distribution` (caller is `officer_id`) and that the
-beneficiary is assigned to the caller; otherwise 404 (D8).
+Built in S-02 (2026-12-09), except `signing-payload`, `sign` and `corrections` (S-03).
+Every route requires `sign_distribution` (field officer) and `can_sign_distribution`
+(caller is `officer_id`); write routes also require that the beneficiary is assigned to
+the caller and active. Someone else's distribution, or a missing one, is **404
+DISTRIBUTION_NOT_FOUND**; someone else's beneficiary is **404 BENEFICIARY_NOT_FOUND** (D8).
 
 | Method | Path | Capability | Request | Response | Errors | Audit action |
 |---|---|---|---|---|---|---|
-| POST | /distributions | sign_distribution | `{beneficiary_id, items: [{item_id, quantity}]}` (≥ 1 line) | 201 `Distribution` (draft, `officer_id` = caller) | 404 (beneficiary not own / item), 409 INVALID_STATE (inactive beneficiary or item) | distribution_create |
-| PATCH | /distributions/{id} | sign_distribution | `{items}` (replaces lines) | 200 `Distribution` | 404, 409 INVALID_STATE (not draft) | distribution_update |
-| POST | /distributions/{id}/cancel | sign_distribution | `{reason}` | 200 `Distribution` (cancelled) | 404, 409 INVALID_STATE (not draft) | distribution_cancel |
+| POST | /distributions | sign_distribution | `{beneficiary_id, items: [{item_id, quantity}]}` (1-50 lines, each `item_id` once, `quantity` a strict integer > 0) | 201 `Distribution` (draft, `officer_id` = caller); no stock moves | 404 BENEFICIARY_NOT_FOUND (not own / missing), 404 ITEM_NOT_FOUND, 409 INVALID_STATE (inactive beneficiary or item), 409 STOCK_TOO_LOW (a line is more than is on hand now; advisory, a draft reserves nothing), 422 | distribution_create (details: `beneficiary_id`, `items`) |
+| GET | /distributions | sign_distribution | query `beneficiary_id`, `status` | 200 `Page[Distribution]`, own only, newest first | 422 | — |
+| GET | /distributions/{id} | sign_distribution | — | 200 `Distribution` | 404 | — |
+| PATCH | /distributions/{id} | sign_distribution | `{items}` (replaces every line) | 200 `Distribution` | 404, 409 INVALID_STATE (not draft, inactive beneficiary or item), 409 STOCK_TOO_LOW, 422 | distribution_update (details: `items`) |
+| POST | /distributions/{id}/cancel | sign_distribution | `{reason}` (1-255 characters, stored in `cancel_reason`) | 200 `Distribution` (cancelled) | 404, 409 INVALID_STATE (not draft), 422 | distribution_cancel (details: `from`, `to`; the free-text reason is **not** copied into the audit log) |
+| POST | /distributions/{id}/complete | sign_distribution | — (no body) | 200 `Distribution` (completed, `completed_at` set); one OUT movement per line (D6) | 404, 409 INVALID_STATE (not draft, inactive beneficiary or item), **409 STOCK_TOO_LOW (nothing moves, status stays draft)** | distribution_complete (details: `from`, `to`, `beneficiary_id`, `items`, `total_quantity`); a 409 writes `outcome=failure` with `{code}` |
 | POST | /distributions/{id}/signing-payload | sign_distribution | `{}` for v1, or `{items, correction_reason}` for a correction | 200 `{payload}` (canonical JSON string to sign; `signed_at` = now) | 404, 409 INVALID_STATE | — (no state change) |
-| POST | /distributions/{id}/sign | sign_distribution | `{payload, signature (base64), certificate_serial}` | 200 `Distribution` (signed) with `Acknowledgment` v1; stock reduced (D6) | 404, 409 INVALID_STATE (not draft), 409 STOCK_TOO_LOW, 422 INVALID_SIGNATURE, 422 CERTIFICATE_INVALID | distribution_sign |
+| POST | /distributions/{id}/sign | sign_distribution | `{payload, signature (base64), certificate_serial}` | 200 `Distribution` (signed) with `Acknowledgment` v1; **no stock movement** (already done by complete, D6) | 404, 409 INVALID_STATE (not completed), 422 INVALID_SIGNATURE, 422 CERTIFICATE_INVALID | distribution_sign |
 | POST | /distributions/{id}/corrections | sign_distribution | `{payload, signature, certificate_serial}` (payload from signing-payload with items + reason) | 201 `Acknowledgment` (version n+1); stock delta (D13) | 404, 409 INVALID_STATE (not signed), 409 STOCK_TOO_LOW, 422 INVALID_SIGNATURE, 422 CERTIFICATE_INVALID | acknowledgment_correct |
 
 On `sign` and `corrections` the server rebuilds the payload from the database and requires
 it to match the submitted one byte for byte, except `signed_at`, which must be within
 5 minutes of server time. A failed signature check is audited with `outcome="failure"`.
-`Distribution` = `{id, beneficiary_id, officer_id, status, items: [{item_id, quantity}], created_at, signed_at, cancelled_at}`
-(never beneficiary PII). Listing and reading distributions: see [Needs a decision](#needs-a-decision).
+`Distribution` = `{id, beneficiary_id, officer_id, status, items: [{item_id, quantity}], created_at, completed_at, signed_at, cancelled_at, cancel_reason}`
+(never beneficiary PII; `items` sorted by `item_id`). Status: `draft` → `completed` → `signed`, or `draft` → `cancelled`.
+A completed distribution cannot be cancelled; undoing it is a correction (D13, S-03).
+Reads are guarded by `sign_distribution` for now, so only the creating field officer can
+list or read a distribution; admin and auditor get 403. Whether they should read
+distributions too is still open: see [Needs a decision](#needs-a-decision) (Q6).
 
 ## Acknowledgments
 
@@ -330,8 +340,8 @@ permissions.js and test_permissions.py together) and is out of scope here.
 
 | Method | Path | Request → Response | Audit action | Why nothing fits | Options (recommended first) | Decide with |
 |---|---|---|---|---|---|---|
-| GET | /distributions | query `beneficiary_id`, `officer_id`, `status` → 200 `Page[Distribution]` | — | No "view distributions" capability | `view_beneficiary` (admin, field own via beneficiary assignment, auditor; already in OWN_ONLY); `verify_distribution_signature` (field not own-only, so field would see all) | Distributions stream owner, Ayesha |
-| GET | /distributions/{id} | → 200 `Distribution`; 404 | — | as above | as above | as above |
+| GET | /distributions | query `beneficiary_id`, `officer_id`, `status` → 200 `Page[Distribution]` | — | No "view distributions" capability. **Built in S-02 with `sign_distribution` only (field officer, own rows), the narrowest fit; admin and auditor get 403 until this row is decided.** | `view_beneficiary` (admin, field own via beneficiary assignment, auditor; already in OWN_ONLY); `verify_distribution_signature` (field not own-only, so field would see all) | Distributions stream owner, Ayesha |
+| GET | /distributions/{id} | → 200 `Distribution`; 404 | — | as above (built the same way in S-02) | as above | as above |
 | PATCH | /beneficiaries/{id} | any of the register fields → 200 `Beneficiary` (redacted) | beneficiary_update | `register_beneficiary` covers creation only and is not own-only | `register_beneficiary` plus `can_view_beneficiary` check in the endpoint; `assign_beneficiary` (admin only) | Beneficiaries stream owner, Ayesha |
 | POST | /beneficiaries/{id}/deactivate | `{reason}` → 200 `Beneficiary` | beneficiary_deactivate | No capability for beneficiary lifecycle | `assign_beneficiary` (admin); `register_beneficiary` | Beneficiaries stream owner |
 | POST | /certificates | `{user_id, public_key_pem or csr_pem, validity_days}` → 201 `Certificate` | certificate_issue | Only viewing and revoking are named | `manage_users` (admin; issuing a user credential); `revoke_certificates` (admin) | PKI stream owner, Ayesha |
@@ -351,7 +361,7 @@ purchase_update, purchase_order, purchase_receive, purchase_cancel, receipt_uplo
 receipt_verify, item_create, item_update, item_deactivate, stock_movement_create,
 beneficiary_register, beneficiary_view, beneficiary_assign, beneficiary_update,
 beneficiary_deactivate, distribution_create, distribution_update, distribution_cancel,
-distribution_sign, acknowledgment_correct, acknowledgment_verify, certificate_issue,
+distribution_complete, distribution_sign, acknowledgment_correct, acknowledgment_verify, certificate_issue,
 certificate_register, certificate_revoke, audit_chain_verify, backup_create, backup_verify, backup_restore,
 cert_login, totp_enroll, totp_enable, totp_login, totp_reset.
 
@@ -362,7 +372,7 @@ cert_login, totp_enroll, totp_enable, totp_login, totp_reset.
 | Q1 | What is the submission date? It decides which modules are built first and which stay documented only. | Build in AGENTS.md section 11 order. |
 | Q2 | Where do officer private keys live? | On the officer's device, never on the server (D7). Alternative: server-held, encrypted under the officer's password. |
 | Q3 | What does admin see of beneficiary data? | Masked, as `BENEFICIARY_PII` says today (last 4 characters). No unmask route. Confirm this also holds for exports and audit details. |
-| Q4 | Does completing a distribution reduce stock? | Yes, through `stock.apply_movement` when it is signed (D6). |
+| Q4 | Does completing a distribution reduce stock? | Yes, through `stock.apply_movement` when it is **completed** (`POST /distributions/{id}/complete`), before signing (D6 as revised in S-02, following Implementation Plan 3.4). |
 | Q5 | Who owns each stream (names for the "Confirm with" column)? | Only Ayesha (Auth & RBAC) is named in the repository (HANDOFF.md). |
 | Q6 | Which capability for each row in [Needs a decision](#needs-a-decision)? | Not built until decided. |
 | Q7 | Should donor contact fields be encrypted like beneficiary PII? | No; donors are not in `BENEFICIARY_PII_FIELDS` and all data is synthetic. |
