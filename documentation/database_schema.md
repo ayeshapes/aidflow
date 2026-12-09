@@ -183,10 +183,12 @@ erDiagram
         int id PK
         int beneficiary_id FK
         int officer_id FK
-        string status "CHECK draft signed cancelled"
+        string status "CHECK draft completed signed cancelled"
         datetime created_at
+        datetime completed_at "nullable"
         datetime signed_at "nullable"
         datetime cancelled_at "nullable"
+        string cancel_reason "nullable"
     }
     distribution_items {
         int id PK
@@ -448,17 +450,19 @@ PII columns hold `encrypt_field(value, context="beneficiaries.<column without _e
 
 ### distributions
 
-Owner: Beneficiaries & distributions. Append-only: **no** (status draft → signed, or draft → cancelled).
+Owner: Beneficiaries & distributions. Append-only: **no** (status draft → completed → signed, or draft → cancelled; `completed` and the two new columns come from migration 0004, ticket S-02).
 
 | Column | Type | Constraints |
 |---|---|---|
 | id | INTEGER | PK |
 | beneficiary_id | INTEGER | NOT NULL, FK beneficiaries.id, indexed |
 | officer_id | INTEGER | NOT NULL, FK users.id, indexed (= creator; used by `can_sign_distribution`) |
-| status | VARCHAR(10) | NOT NULL, default draft, CHECK in (draft, signed, cancelled) |
+| status | VARCHAR(10) | NOT NULL, default draft, CHECK in (draft, completed, signed, cancelled) |
 | created_at | DateTime(tz) | NOT NULL |
+| completed_at | DateTime(tz) | NULL (set when the OUT movements are written) |
 | signed_at | DateTime(tz) | NULL |
 | cancelled_at | DateTime(tz) | NULL |
+| cancel_reason | VARCHAR(255) | NULL (free text; never copied into audit_logs) |
 
 ### distribution_items
 

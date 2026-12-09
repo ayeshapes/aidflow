@@ -47,7 +47,7 @@ Backend tests run on in-memory SQLite, so models must use portable types (JSON n
 
 ```
 backend/app/main.py            FastAPI app; every route is under /api
-backend/app/api/               routers: auth, health, users, ..., beneficiaries (mount new ones in api/__init__.py)
+backend/app/api/               routers: auth, health, users, ..., beneficiaries, distributions (mount new ones in api/__init__.py)
 backend/app/core/              config.py (settings from env), errors.py (AppError), permissions.py
                                (THE capability table), rate_limit.py, security.py (bcrypt, JWT)
 backend/app/models/            user.py, token_denylist.py (register every model in __init__.py)
@@ -57,7 +57,7 @@ backend/app/db/                base.py (Base), session.py (get_db)
 backend/app/create_admin.py    first admin, hidden password prompt
 backend/app/verify_audit.py    audit chain check (SEC-08): python -m app.verify_audit
 backend/app/tests/             pytest suite (244 tests passed on the merged tree)
-backend/alembic/versions/      0001 users+denylist, 0002 login lockout (next: 0003)
+backend/alembic/versions/      0001 users+denylist, 0002 login lockout, 0003 all tables, 0004 distribution 'completed' (next: 0005)
 frontend/src/api/client.js     apiFetch: the only place that talks to the backend
 frontend/src/auth/             AuthContext, ProtectedRoute, permissions.js (mirror of backend
                                table), navigation.js (menu entries)
@@ -157,7 +157,7 @@ Docker stack. None of the 2026-12-05 work has been run on the Docker stack.
 | Donations, procurement, inventory, receipts | In progress: core backend + pages built and tested in-process; deactivate routes, receipt list/get, donation_receipt/adjustment_damage endpoints, purchases.donation_id missing |
 | Seed script (app.seed), sha256_file helper | Done |
 | Beneficiaries, AES-GCM field encryption | In progress (2026-12-08): services/crypto.py, register/list/get/assign API and Beneficiaries page built and tested in-process; PATCH and deactivate wait for Q6 |
-| Distributions, RSA signatures | Not started (tables exist from 0003) |
+| Distributions, RSA signatures | Distributions built and tested (2026-12-09, S-02): create/list/get/update/cancel/complete API and Distributions page; complete writes OUT movements in one transaction, over-distribution 409 STOCK_TOO_LOW with stock unchanged (parallel test passed on local PostgreSQL); migration 0004 adds status `completed` (D6 revised, confirm). Reads limited to the field officer until Q6. RSA signing (S-03) not started; waits on officer certificates |
 | CA, certificates, CRL, mTLS | CA script, pki.is_valid, certificate list/get/revoke + CRL built and tested (2026-12-08, documentation/pki.md); issue endpoint and cert-login wait for Q6/Q2; mTLS is I-03 |
 | Real audit log and hash chain | Built and tested (2026-12-09, W-02): audit.record writes chained rows under a PostgreSQL advisory lock; GET /audit-logs, POST /audit-logs/verify, python -m app.verify_audit; documentation/audit_chain.md. SEC-08 passed on local PostgreSQL, Docker run pending. Audit page (frontend) not built |
 | Backups and timed restore | Not started (table exists from 0003) |
@@ -179,6 +179,8 @@ certificates (serial, status), audit_logs (prev_hash, entry_hash), backups.
 
 ## 9. Design defaults (change only by team decision, recorded in api_contracts.md)
 
+- Distributions: draft -> completed (stock OUT, services/distributions.complete) -> signed (S-03, no
+  stock movement), or draft -> cancelled. Completed rows are corrected, never cancelled (D13).
 - Stock: quantity_on_hand is changed ONLY by `services/stock.apply_movement`, which also
   writes the stock_movements row; callers commit once. OUT uses a conditional UPDATE
   (`WHERE quantity_on_hand >= :q`) so stock never goes negative; failure is 409 STOCK_TOO_LOW.
