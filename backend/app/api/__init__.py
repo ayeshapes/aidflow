@@ -2,8 +2,8 @@
 from fastapi import APIRouter
 
 from app.api import (
-    auth, beneficiaries, certificates, donations, donors, health, inventory, items, purchases,
-    receipts, suppliers, users,
+    audit_logs, auth, beneficiaries, certificates, donations, donors, health, inventory, items,
+    purchases, receipts, suppliers, users,
 )
 
 api_router = APIRouter(prefix="/api")
@@ -19,3 +19,4 @@ api_router.include_router(receipts.router)
 api_router.include_router(inventory.router)
 api_router.include_router(certificates.router)
 api_router.include_router(beneficiaries.router)
+api_router.include_router(audit_logs.router)
