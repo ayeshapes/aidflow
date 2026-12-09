@@ -51,6 +51,21 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."              # repo root
 
+# ---- Git Bash / MSYS on Windows -------------------------------------------
+# MSYS rewrites arguments that look like POSIX paths before calling a Windows
+# program such as openssl.exe. That is wanted for file paths (/c/x -> C:/x) but
+# breaks certificate subjects ("/O=AidFlow/CN=x" -> "C:/Program Files/Git/O=...").
+# So: keep path conversion ON (do not set MSYS_NO_PATHCONV), and exclude only
+# arguments that start like a subject. No effect on Linux or macOS.
+case "$(uname -s 2>/dev/null)" in
+  MINGW*|MSYS*|CYGWIN*)
+    unset MSYS_NO_PATHCONV
+    export MSYS2_ARG_CONV_EXCL="/O=;/CN=;/C="
+    ;;
+esac
+# native_path PATH: a path openssl.exe can open (C:/dir/file on Windows, unchanged elsewhere).
+native_path() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else printf '%s\n' "$1"; fi; }
+
 PKI="${PKI_DIR:-./secrets/pki}"
 ROOT="$PKI/root"; INT="$PKI/intermediate"; CRL="$PKI/crl"
 SRV="$PKI/server"; OFF="$PKI/officers"
@@ -172,8 +187,9 @@ next_serial() { printf '%02x%s\n' $(( (RANDOM % 0x70) + 0x10 )) "$(openssl rand 
 # Run openssl ca inside the CA folder (its config uses relative paths).
 ca_sign() {   # ca_sign CADIR EXT DAYS IN_CSR OUT_CRT [extra args...]
   local dir="$1" ext="$2" days="$3" csr out
-  csr="$(cd "$(dirname "$4")" && pwd)/$(basename "$4")"
-  out="$(cd "$(dirname "$5")" && pwd)/$(basename "$5")"
+  # Absolute paths (openssl runs inside the CA folder), in the form openssl can open on Windows too.
+  csr="$(native_path "$(cd "$(dirname "$4")" && pwd)/$(basename "$4")")"
+  out="$(native_path "$(cd "$(dirname "$5")" && pwd)/$(basename "$5")")"
   shift 5
   next_serial "$dir"
   ( cd "$dir" && openssl ca -batch -notext \
@@ -201,7 +217,10 @@ check_username() {
 
 # ---------------------------------------------------------------- commands
 cmd_init() {
-  [ -e "$ROOT/ca.key" ] && die "a root CA already exists in $ROOT. Delete $PKI yourself to start over (this invalidates every certificate)."
+  # Refuse only once the CA is complete. A half-finished earlier run (root made, intermediate
+  # failed) has issued nothing, so it is simply redone.
+  [ -e "$INT/ca.crt" ] && die "a CA already exists in $PKI. Delete $PKI yourself to start over (this invalidates every certificate)."
+  [ -e "$ROOT/ca.key" ] && info "Earlier init did not finish; starting the CA again from scratch"
   umask 077
   mkdir -p "$PKI" "$CRL" "$OFF" "$SRV" "$INT" || die "cannot create $PKI (if Docker created it as root: sudo chown -R \$USER $PKI)"
   # `docker compose up` before `init` makes Docker create the mounted folders, owned by root on Linux.

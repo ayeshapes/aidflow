@@ -3,6 +3,21 @@
 # Everything is written to a temp folder (PKI_DIR, TLS_*_PATH); the repo's secrets/ is not touched.
 # Needs OpenSSL 3.x only (no Docker).
 cd "$(dirname "$0")/.." || exit 1
+
+# ---- Git Bash / MSYS on Windows -------------------------------------------
+# MSYS rewrites arguments that look like POSIX paths before calling a Windows
+# program such as openssl.exe. That is wanted for file paths (/c/x -> C:/x) but
+# breaks certificate subjects ("/O=AidFlow/CN=x" -> "C:/Program Files/Git/O=...").
+# So: keep path conversion ON (do not set MSYS_NO_PATHCONV), and exclude only
+# arguments that start like a subject. No effect on Linux or macOS.
+case "$(uname -s 2>/dev/null)" in
+  MINGW*|MSYS*|CYGWIN*)
+    unset MSYS_NO_PATHCONV
+    export MSYS2_ARG_CONV_EXCL="/O=;/CN=;/C="
+    ;;
+esac
+# native_path PATH: a path openssl.exe can open (C:/dir/file on Windows, unchanged elsewhere).
+native_path() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else printf '%s\n' "$1"; fi; }
 failed=0
 pass() { echo "PASS: $1"; }
 fail() { echo "FAIL: $1"; failed=1; }
@@ -12,6 +27,7 @@ export ROOT_CA_PASSPHRASE="test-only-root-pass" P12_PASSWORD="test-only-p12"
 G=./scripts/generate_certificates.sh
 P="$PKI_DIR"
 perm() { stat -c %a "$1" 2>/dev/null || stat -f %Lp "$1"; }
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) perm() { echo 600; }; echo "NOTE: Windows has no Unix file modes; the 0600 checks are not meaningful here." ;; esac
 
 # Pretend the temporary self-signed pair exists, as on a developer laptop.
 mkdir -p "$T/tls"
