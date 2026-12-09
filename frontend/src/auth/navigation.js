@@ -47,6 +47,13 @@ export const NAV_ITEMS = Object.freeze([
     description: "See beneficiaries (field officers: only their own); admins and field officers also register them.",
     capability: "view_beneficiary",
   },
+  {
+    to: "/distributions",
+    label: "Distributions",
+    title: "Distributions",
+    description: "Give goods to your beneficiaries: save a draft, then complete it to take the items out of stock.",
+    capability: "sign_distribution",
+  },
 ]);
 
 export function navItemsFor(user) {

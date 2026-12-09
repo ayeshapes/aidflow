@@ -3,6 +3,7 @@ import ProtectedRoute from "./auth/ProtectedRoute.jsx";
 import Layout from "./components/Layout.jsx";
 import Beneficiaries from "./pages/Beneficiaries.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
+import Distributions from "./pages/Distributions.jsx";
 import Donations from "./pages/Donations.jsx";
 import Inventory from "./pages/Inventory.jsx";
 import Login from "./pages/Login.jsx";
@@ -39,6 +40,9 @@ export default function App() {
 
           <Route element={<ProtectedRoute capability="view_beneficiary" />}>
             <Route path="beneficiaries" element={<Beneficiaries />} />
+          </Route>
+          <Route element={<ProtectedRoute capability="sign_distribution" />}>
+            <Route path="distributions" element={<Distributions />} />
           </Route>
 
           <Route path="*" element={<NotFound />} />
