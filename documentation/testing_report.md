@@ -13,6 +13,8 @@ Date of run: 2026-11-27. Scope: SEC-01, SEC-02, SEC-03, SEC-11 (plus the support
 | SEC-06 | Receipt SHA-256 stored at upload detects a changed file | NOT YET RUN (Docker stack); app-level checks pass, see section |
 | SEC-10 | TLS with the CA-issued certificate (check_tls.sh) | DRY RUN ONLY: 14/15 on a throwaway stack 2026-12-08 (5b needs a 3DES-capable OpenSSL); team run pending, see sec10_tls_evidence.md and pki.md |
 | SEC-04 | Beneficiary PII encrypted at rest; a field officer sees only their own beneficiaries | NOT YET RUN (Docker stack); app-level checks pass (2026-12-08), see section |
+| SEC-05 | Tampered beneficiary ciphertext is refused (500 DECRYPTION_FAILED), logged and audited | NOT YET RUN (Docker stack); app-level checks pass (2026-12-10), see section |
+| SEC-07 | A modified signed distribution acknowledgment fails RSA-PSS verification | PASS at app level (2026-12-10, signing primitives + replay + openssl); API run waits on S-03, see section |
 | SEC-08 | An altered audit row fails hash-chain verification | NOT YET RUN (Docker stack); passed on local PostgreSQL 16 and in-process (2026-12-09), see section |
 | SEC-12 | Encrypted backup restore (timed) | NOT YET RUN (Rabia, I-04/R-05). W-04 groundwork passed on a Linux Docker stack 2026-12-09: backup, scratch restore, row counts match, tampering refused; see "W-04 backup and restore" below |
 
@@ -446,6 +448,75 @@ curl -sk https://localhost/api/beneficiaries -H "Authorization: Bearer <token-f2
 **Notes**
 - `audit.record` is still a stub that only logs, so `beneficiary_view` is checked by a test spy, not in an `audit_logs` table.
 - Key rotation is not implemented: the `v1:` prefix leaves room for a `v2:` format or key id later.
+
+## SEC-05: Tampered ciphertext rejected
+
+| Field | Content |
+|---|---|
+| **ID** | SEC-05 |
+| **Objective** | Implementation Plan section 7: "Tampered ciphertext rejected" (Saleha, pytest). If an encrypted beneficiary field is changed in the database, AidFlow refuses the record with one fixed error (`500 DECRYPTION_FAILED`) instead of returning wrong or partial data, echoes neither token nor plaintext, and leaves a log line and an audit entry. Design: [cryptography.md](cryptography.md) section 2.4. |
+| **Preconditions** | Stack running; migrations applied; `FIELD_ENCRYPTION_KEY` set; an active field officer (e.g. `field1`). Synthetic data only. |
+| **Steps** | 1. As `field1`, `POST /api/beneficiaries` with a synthetic person; note `<id>`. 2. In psql, save the token: `SELECT phone_enc FROM beneficiaries WHERE id = <id>;` 3. Change one character of the token inside the base64 part (not the `v1:` prefix): `UPDATE beneficiaries SET phone_enc = <changed token> WHERE id = <id>;` 4. As `field1`, `GET /api/beneficiaries/<id>`. 5. As `field1`, `GET /api/beneficiaries`. 6. `docker compose logs backend` and, as auditor, `GET /api/audit-logs?page_size=3`. 7. Put the saved token back and repeat step 4. |
+| **Expected result** | Step 4 and 5: `500` with body `{"error":{"code":"DECRYPTION_FAILED","message":"Stored beneficiary data failed its integrity check"}}`; no name, phone or token in the body. Step 6: log line `beneficiary <id>: phone_enc failed decryption (integrity check)`; newest audit row `beneficiary_view`, `outcome=failure`, `details={"error":"DECRYPTION_FAILED"}`. Step 7: `200` with the original phone. |
+| **Actual result (Docker stack)** | Not run: Docker was not available in the environment that built these tests. |
+| **Pass / Fail** | **NOT YET RUN** (Docker stack). App-level checks below passed. |
+| **Date** | 2026-12-10 (app-level checks only) |
+| **Tester** | App-level run by the assistant. Team member to repeat on the stack and initial: ________ |
+
+**Commands for the Docker stack run** (Git Bash, from the repo root; replace `<token-f1>`, `<id>`)
+```bash
+curl -sk -X POST https://localhost/api/beneficiaries -H "Authorization: Bearer <token-f1>" -H "Content-Type: application/json" -d '{"full_name":"Synthetic Sec Five Person","phone":"+92 300 0000005","household_size":4,"region":"Test Region SEC05"}'
+docker compose exec db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT phone_enc FROM beneficiaries WHERE id = <id>;"
+docker compose exec db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "UPDATE beneficiaries SET phone_enc = overlay(phone_enc placing (CASE WHEN substr(phone_enc, 10, 1) = 'A' THEN 'B' ELSE 'A' END) from 10 for 1) WHERE id = <id>;"
+curl -sk https://localhost/api/beneficiaries/<id> -H "Authorization: Bearer <token-f1>"
+docker compose logs backend --tail 20
+```
+
+**App-level evidence** (`app/tests/test_sec05_tampered_ciphertext.py`, 24 tests; output in
+`documentation/evidence/SEC-05/pytest_sec05.txt`; API replay in `evidence/SEC-05/app_replay.txt`, made by `sec05_replay.py`):
+- `test_sec05_every_single_bit_flip_is_rejected`: every one of the 8 bits of every byte (nonce, ciphertext, tag) of a real token is flipped in turn; all 424 variants (53 bytes x 8 bits) raise `ValueError`.
+- `test_sec05_each_part_of_the_token_is_protected`, `..._tag_cannot_be_stripped_or_shortened`, `..._token_made_with_another_key_is_rejected`.
+- `test_sec05_ciphertext_cannot_be_edited_to_a_chosen_value`: the XOR "bit-flipping" attack on a stream cipher (turn `AAAA` into `BBBB`) is stopped by the GCM tag.
+- `test_sec05_one_flipped_bit_in_any_pii_column_is_refused` (all four columns): registered through the API, one bit changed with raw SQL, `GET` answers `500 DECRYPTION_FAILED` with no PII or token; putting the original token back makes it readable again.
+- `test_sec05_other_tampering_of_the_name_column_is_refused`: plaintext written into the column, a token moved from another column, a token made with another key, a truncated token, invalid base64.
+- Admin (masked) view and the list are refused too; the auditor, who never decrypts (D7), still gets `200` without PII.
+- `test_sec05_failure_is_logged_without_the_token` and `test_sec05_failure_is_recorded_in_the_audit_chain` (real hash-chained audit row, chain still valid).
+
+**Notes**
+- Swapping the same column between two rows is **not** detected by the encryption (the AAD names the column, not the row). See cryptography.md section 7, limitation 1.
+
+## SEC-07: Modified signed distribution fails verification
+
+| Field | Content |
+|---|---|
+| **ID** | SEC-07 |
+| **Objective** | Implementation Plan section 7: "Modified signed distribution fails verification" (Saleha, pytest + live demo). After a field officer signs the acknowledgment of a completed distribution (RSA-PSS, SHA-256, officer certificate from the project CA), any change to the signed payload, the signature, the distribution rows it describes, or the certificate it is checked against makes verification fail; the untouched original keeps verifying. Design: [cryptography.md](cryptography.md) section 3. |
+| **Preconditions** | Backend dependencies installed (or the backend container). The acknowledgment endpoints are S-03 and not built yet, so this test runs against `services/signing.py` with a throw-away test CA, not through the API. Synthetic data only. |
+| **Steps** | 1. Run `sec07_replay.py` (signs a synthetic acknowledgment with an RSA 3072 officer key, verifies it, then modifies it seven ways). 2. Check the original and the modified payload independently with `openssl dgst` (commands printed by the script). |
+| **Expected result** | Step 1: case 1 (original) and case 8 (only key order changed) `VALID`; cases 2 to 7 `INVALID`. Step 2: `Verified OK` (exit 0) for `ack.json`, `Verification failure` (exit 1) for `ack_modified.json`. |
+| **Actual result** | As expected; see `documentation/evidence/SEC-07/app_replay.txt`. |
+| **Pass / Fail** | **PASS (app level, 2026-12-10).** End-to-end through the API waits on S-03. |
+| **Date** | 2026-12-10 |
+| **Tester** | Run by the assistant. Team member to repeat for the live demo and initial: ________ |
+
+**Commands for the live demo** (Git Bash, from `backend/`, one per line)
+```bash
+mkdir -p /tmp/sec07
+export JWT_SECRET=test-only-secret-test-only-secret-0123456789 BACKUP_KEY=x DATABASE_URL=sqlite:// OUT_DIR=/tmp/sec07
+export FIELD_ENCRYPTION_KEY=$(openssl rand -base64 32)
+PYTHONPATH=$PWD python ../documentation/evidence/SEC-07/sec07_replay.py
+cd /tmp/sec07
+openssl dgst -sha256 -sigopt rsa_padding_mode:pss -sigopt rsa_pss_saltlen:32 -verify officer_pub.pem -signature ack.sig ack.json
+openssl dgst -sha256 -sigopt rsa_padding_mode:pss -sigopt rsa_pss_saltlen:32 -verify officer_pub.pem -signature ack.sig ack_modified.json
+```
+(or inside Docker: `docker compose run --rm backend python -m pytest app/tests/test_sec07_signatures.py -v`)
+
+**App-level evidence** (`app/tests/test_sec07_signatures.py`, 38 tests; output in `documentation/evidence/SEC-07/pytest_sec07.txt`):
+- Primitive: unchanged payload verifies; nine kinds of payload change (quantity, item, added or removed line, beneficiary, officer, distribution id, date, version) fail; every single flipped payload byte fails; flipped, truncated, extended, empty and zero signatures fail; officer B's signature fails against officer A's certificate; version 1's signature never covers the version 2 correction; a PKCS #1 v1.5 signature with the same key fails (algorithm pinned); bad or EC certificates return `False` without raising; `sign` refuses 1024-bit, EC, encrypted and malformed keys; `openssl` agrees with the code.
+- Stored rows (SQLite, real `acknowledgments` and `certificates` tables): a changed `distribution_items.quantity` or `distributions.beneficiary_id` no longer matches the signed payload; an edited stored payload fails signature and hash; an edited payload **with a recomputed SHA-256** still fails the signature; officer B's signature pasted in fails; B's signature **and** B's certificate pasted in are caught because the certificate no longer belongs to `signed_by`.
+
+**Notes**
+- Revocation (`pki.is_valid`) is not part of SEC-07; it is combined with signature checks in I-02 (open question O3 in cryptography.md).
 
 ## SEC-08: Altered audit row fails chain verification
 

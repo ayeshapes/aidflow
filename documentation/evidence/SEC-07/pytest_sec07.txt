@@ -1,0 +1,47 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.2.0, pluggy-1.7.0 -- <venv>/bin/python
+rootdir: aidflow/backend
+configfile: pytest.ini
+plugins: anyio-4.16.0
+collecting ... collected 38 items
+
+app/tests/test_sec07_signatures.py::test_signatures_are_frozen PASSED    [  2%]
+app/tests/test_sec07_signatures.py::test_sec07_unchanged_signed_payload_verifies PASSED [  5%]
+app/tests/test_sec07_signatures.py::test_officer_key_size_from_the_ca_script_works PASSED [  7%]
+app/tests/test_sec07_signatures.py::test_rsa_pss_is_randomised_but_both_signatures_verify PASSED [ 10%]
+app/tests/test_sec07_signatures.py::test_canonical_json_ignores_key_order_and_whitespace PASSED [ 13%]
+app/tests/test_sec07_signatures.py::test_canonical_json_refuses_ambiguous_values[bad0] PASSED [ 15%]
+app/tests/test_sec07_signatures.py::test_canonical_json_refuses_ambiguous_values[bad1] PASSED [ 18%]
+app/tests/test_sec07_signatures.py::test_canonical_json_refuses_ambiguous_values[bad2] PASSED [ 21%]
+app/tests/test_sec07_signatures.py::test_canonical_json_refuses_ambiguous_values[bad3] PASSED [ 23%]
+app/tests/test_sec07_signatures.py::test_canonical_json_refuses_ambiguous_values[bad4] PASSED [ 26%]
+app/tests/test_sec07_signatures.py::test_sec07_modified_payload_fails[quantity raised] PASSED [ 28%]
+app/tests/test_sec07_signatures.py::test_sec07_modified_payload_fails[item swapped] PASSED [ 31%]
+app/tests/test_sec07_signatures.py::test_sec07_modified_payload_fails[line added] PASSED [ 34%]
+app/tests/test_sec07_signatures.py::test_sec07_modified_payload_fails[line removed] PASSED [ 36%]
+app/tests/test_sec07_signatures.py::test_sec07_modified_payload_fails[other beneficiary] PASSED [ 39%]
+app/tests/test_sec07_signatures.py::test_sec07_modified_payload_fails[other officer] PASSED [ 42%]
+app/tests/test_sec07_signatures.py::test_sec07_modified_payload_fails[other distribution] PASSED [ 44%]
+app/tests/test_sec07_signatures.py::test_sec07_modified_payload_fails[date moved] PASSED [ 47%]
+app/tests/test_sec07_signatures.py::test_sec07_modified_payload_fails[version bumped] PASSED [ 50%]
+app/tests/test_sec07_signatures.py::test_sec07_any_single_flipped_payload_byte_fails PASSED [ 52%]
+app/tests/test_sec07_signatures.py::test_sec07_modified_signature_fails PASSED [ 55%]
+app/tests/test_sec07_signatures.py::test_sec07_signature_by_another_officer_fails PASSED [ 57%]
+app/tests/test_sec07_signatures.py::test_sec07_correction_needs_its_own_signature PASSED [ 60%]
+app/tests/test_sec07_signatures.py::test_sec07_pkcs1v15_signature_with_the_right_key_fails PASSED [ 63%]
+app/tests/test_sec07_signatures.py::test_verify_never_raises_on_a_bad_certificate[] PASSED [ 65%]
+app/tests/test_sec07_signatures.py::test_verify_never_raises_on_a_bad_certificate[not a certificate] PASSED [ 68%]
+app/tests/test_sec07_signatures.py::test_verify_never_raises_on_a_bad_certificate[-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----\n] PASSED [ 71%]
+app/tests/test_sec07_signatures.py::test_verify_rejects_non_rsa_and_non_bytes PASSED [ 73%]
+app/tests/test_sec07_signatures.py::test_sign_refuses_unusable_keys PASSED [ 76%]
+app/tests/test_sec07_signatures.py::test_sec07_openssl_agrees PASSED     [ 78%]
+app/tests/test_sec07_signatures.py::test_sec07_stored_signed_distribution_verifies PASSED [ 81%]
+app/tests/test_sec07_signatures.py::test_sec07_changed_distribution_line_no_longer_matches PASSED [ 84%]
+app/tests/test_sec07_signatures.py::test_sec07_changed_beneficiary_on_the_distribution_no_longer_matches PASSED [ 86%]
+app/tests/test_sec07_signatures.py::test_sec07_edited_stored_payload_fails_signature_and_hash PASSED [ 89%]
+app/tests/test_sec07_signatures.py::test_sec07_edited_payload_with_recomputed_hash_still_fails PASSED [ 92%]
+app/tests/test_sec07_signatures.py::test_sec07_replaced_signature_fails PASSED [ 94%]
+app/tests/test_sec07_signatures.py::test_sec07_swapping_signature_and_certificate_is_caught_by_ownership PASSED [ 97%]
+app/tests/test_sec07_signatures.py::test_module_has_no_database_or_key_storage PASSED [100%]
+
+============================== 38 passed in 1.66s ==============================

@@ -53,7 +53,8 @@ backend/app/core/              config.py (settings from env), errors.py (AppErro
                                (THE capability table), rate_limit.py, security.py (bcrypt, JWT)
 backend/app/models/            user.py, token_denylist.py (register every model in __init__.py)
 backend/app/schemas/           Pydantic models; pagination.py defines Page[T]
-backend/app/services/          audit.py (hash chain, verify_chain), auth.py, users.py, pagination.py
+backend/app/services/          audit.py (hash chain, verify_chain), auth.py, users.py, pagination.py,
+                               crypto.py (AES-GCM fields), signing.py (RSA-PSS primitives)
 backend/app/db/                base.py (Base), session.py (get_db)
 backend/app/create_admin.py    first admin, hidden password prompt
 backend/app/verify_audit.py    audit chain check (SEC-08): python -m app.verify_audit
@@ -69,7 +70,7 @@ nginx/                         aidflow.conf, snippets/ (TLS 1.2/1.3, security he
 scripts/                       dev.sh, dev_self_signed_cert.sh, generate_certificates.sh (CA),
                                permission_sweep.py, check_no_private_keys.sh, check_tls.sh, test_*.sh,
                                backup.sh, restore.sh (W-04, documentation/backup_restore.md)
-documentation/                 HANDOFF.md, testing_report.md, sec10_tls_evidence.md, audit_chain.md, backup_restore.md, evidence/
+documentation/                 HANDOFF.md, testing_report.md, sec10_tls_evidence.md, audit_chain.md, backup_restore.md, cryptography.md, evidence/
 secrets/                       git-ignored; only README.md is tracked
 ```
 
@@ -160,7 +161,7 @@ Docker stack. None of the 2026-12-05 work has been run on the Docker stack.
 | Donations, procurement, inventory, receipts | In progress: core backend + pages built and tested in-process; deactivate routes, receipt list/get, donation_receipt/adjustment_damage endpoints, purchases.donation_id missing |
 | Seed script (app.seed), sha256_file helper | Done |
 | Beneficiaries, AES-GCM field encryption | In progress (2026-12-08): services/crypto.py, register/list/get/assign API and Beneficiaries page built and tested in-process; PATCH and deactivate wait for Q6 |
-| Distributions, RSA signatures | Distributions built and tested (2026-12-09, S-02): create/list/get/update/cancel/complete API and Distributions page; complete writes OUT movements in one transaction, over-distribution 409 STOCK_TOO_LOW with stock unchanged (parallel test passed on local PostgreSQL); migration 0004 adds status `completed` (D6 revised, confirm). Reads limited to the field officer until Q6. RSA signing (S-03) not started; waits on officer certificates |
+| Distributions, RSA signatures | Distributions built and tested (2026-12-09, S-02): create/list/get/update/cancel/complete API and Distributions page; complete writes OUT movements in one transaction, over-distribution 409 STOCK_TOO_LOW with stock unchanged (parallel test passed on local PostgreSQL); migration 0004 adds status `completed` (D6 revised, confirm). Reads limited to the field officer until Q6. RSA signing: primitives `services/signing.py` (RSA-PSS SHA-256, canonical_json) built and SEC-07-tested 2026-12-10; acknowledgment endpoints and officer key storage (S-03) not started, wait on D2/D3/Q6 |
 | CA, certificates, CRL, mTLS | CA script, pki.is_valid, certificate list/get/revoke + CRL built and tested (2026-12-08, documentation/pki.md); issue endpoint and cert-login wait for Q6/Q2; mTLS is I-03 |
 | Real audit log and hash chain | Built and tested (2026-12-09, W-02): audit.record writes chained rows under a PostgreSQL advisory lock; GET /audit-logs, POST /audit-logs/verify, python -m app.verify_audit; documentation/audit_chain.md. SEC-08 passed on local PostgreSQL, Docker run pending. Audit page (frontend) not built |
 | Backups and timed restore | Scripts built (2026-12-09, W-04): scripts/backup.sh (pg_dump in the db container, AES-256-GCM with BACKUP_KEY, SHA-256, aidflow_backups volume, backups row + audit) and scripts/restore.sh (verify, restore into a scratch DB, row counts + audit chain match, timed steps); documentation/backup_restore.md, decisions B1-B8. Real run on Docker/PostgreSQL 16 (Linux) passed; not yet run on Windows Git Bash. Backup API/page and timed SEC-12 restore are I-04/R-05 (Rabia) |
@@ -170,7 +171,7 @@ Docker stack. None of the 2026-12-05 work has been run on the Docker stack.
 | Password-cracking lab (LAB-HASH) | In progress: script done, cracking runs NOT YET RUN |
 
 SEC evidence: SEC-01, 02, 03, 11 PASSED in-process; SEC-04 and SEC-06 NOT YET RUN on Docker (app-level
-evidence only); SEC-10 dry run passed on a throwaway stack (team run pending, documentation/pki.md); SEC-08 passed on local PostgreSQL 16 (Docker stack run pending, documentation/audit_chain.md); SEC-05, 07, 12 NOT YET RUN; SEC-09 undefined in the repository.
+evidence only); SEC-10 dry run passed on a throwaway stack (team run pending, documentation/pki.md); SEC-08 passed on local PostgreSQL 16 (Docker stack run pending, documentation/audit_chain.md); SEC-05 app-level checks pass (2026-12-10; Docker run pending); SEC-07 passed at app level on the signing primitives (2026-12-10; API run waits on S-03); SEC-12 NOT YET RUN; SEC-09 undefined in the repository.
 
 ## 8. Planned data model (owners agree details in the schema workshop)
 
@@ -208,6 +209,7 @@ services/crypto.py     encrypt_field(plaintext: str, *, context: str = "") -> st
                        (decrypt raises ValueError on tampered or malformed input)
 services/signing.py    sign(private_key_pem: bytes, payload: bytes) -> bytes
                        verify(certificate_pem: bytes, payload: bytes, signature: bytes) -> bool
+                       canonical_json(data) -> bytes   # sorted keys, no spaces, no floats (SEC-07)
 services/pki.py        is_valid(db, serial: str) -> bool   # active, not expired, not in CRL
 services/audit.py      record(db, action, *, actor_id, target, outcome="success", details=None)
                        (optional keyword commit=True; app.seed passes False)
@@ -225,7 +227,7 @@ exists. Create the others with exactly these signatures so callers never change.
 
 SEC-01 unauthenticated 401 (done); SEC-02 wrong role 403 (done); SEC-03 only bcrypt hashes
 stored (done); SEC-11 rate limit 429 (done); SEC-04 beneficiary fields encrypted at rest and
-officer sees own only; SEC-05 and SEC-07 signature verifies / tampered data fails; SEC-06
+officer sees own only; SEC-05 tampered ciphertext refused (500 DECRYPTION_FAILED, logged, audited); SEC-07 modified signed acknowledgment fails RSA-PSS verification; SEC-06
 receipt hash detects a changed file; SEC-08 audit chain detects tampering; SEC-10 TLS with the
 CA-issued certificate; SEC-12 timed restore. SEC-09 is not described in the repo; ask. The
 objectives of SEC-04 to 08 and 12 are inferred from tickets; confirm in the Implementation Plan.

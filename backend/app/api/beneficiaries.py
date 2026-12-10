@@ -11,6 +11,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
+from app.core.errors import AppError
 from app.core.permissions import require_capability
 from app.db.session import get_db
 from app.models import User
@@ -55,7 +56,15 @@ def list_beneficiaries(
 @router.get("/{beneficiary_id}", response_model=BeneficiaryOut)
 def get_one(beneficiary_id: int, db: Session = Depends(get_db), user: User = Depends(can_view)):
     row = svc.get_visible_or_404(db, user, beneficiary_id)
-    out = svc.to_out(user, row)
+    try:
+        out = svc.to_out(user, row)
+    except AppError as exc:
+        # SEC-05: stored ciphertext failed its integrity check. Record it (ids
+        # and the error code only) so tampering leaves a trace, then refuse.
+        if exc.code == "DECRYPTION_FAILED":
+            audit.record(db, "beneficiary_view", actor_id=user.id, target=f"beneficiary:{row.id}",
+                         outcome="failure", details={"error": exc.code})
+        raise
     # Reading one beneficiary can return PII, so it is audited (D10).
     audit.record(db, "beneficiary_view", actor_id=user.id, target=f"beneficiary:{row.id}")
     return out
