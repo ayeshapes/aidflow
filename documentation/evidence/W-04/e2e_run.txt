@@ -1,0 +1,124 @@
+# W-04 end-to-end run, 2026-12-09T09:57Z
+# Linux, Docker 29.9.3, postgres:16 (postgres (PostgreSQL) 16.16 (Debian 16.16-1.pgdg13+1)), migrations 0001-0004
+# Synthetic data: 4 users, 25 beneficiaries (encrypted names), 29 audit rows
+
+$ ./scripts/backup.sh --actor admin1
+Backing up the database (pg_dump in the db container -> encrypt in the backend container)...
+backup id      : 1
+file           : aidflow_20261209T095739Z.pgdump.enc
+encrypted      : 68680 bytes, sha256 81ad3410c1279769b1c504d24f65f12e9806b2cb4953453f97aa39c96f2eaa07
+dump           : 68478 bytes, sha256 df4c7bac53c5d3b1b4f1d7c256a7e2e58981c17cb31c75e7dfe3bda6fcb84359
+tables / rows  : 18 / 59
+audit head     : id 29
+duration       : 0.091 s
+RESULT         : OK - encrypted backup written
+(exit 0)
+
+$ ./scripts/backup.sh list
+   1  completed  aidflow_20261209T095739Z.pgdump.enc                68680 bytes  file=yes
+
+$ ./scripts/restore.sh --actor admin1
+Backup        : aidflow_20261209T095739Z.pgdump.enc
+Scratch db    : aidflow_restore_check
+[1/5] verify (hash, decryption, dump hash)
+file           : aidflow_20261209T095739Z.pgdump.enc
+hash matches   : True (expected hash from database)
+decrypts       : True
+dump hash      : True
+RESULT         : OK - backup verified
+[2/5] create scratch database
+NOTICE:  database "aidflow_restore_check" does not exist, skipping
+[3/5] decrypt | pg_restore into aidflow_restore_check
+[4/5] compare with the manifest
+file           : aidflow_20261209T095739Z.pgdump.enc
+scratch db     : aidflow_restore_check
+tables checked : 18 (0 differ)
+rows           : 59 restored / 59 in backup
+audit chain    : valid=True rows=29 head matches backup=True
+field key      : beneficiary decrypts=True
+backup age     : 10 s (created 2026-12-09T09:57:39Z)
+live rows since: {'audit_logs': 2, 'backups': 1}
+step verify    : 2.23 s
+step create_db : 0.293 s
+step pg_restore: 1.676 s
+step check     : 0.169 s
+total          : 4.368 s
+RESULT         : OK - restore reproduces the backup
+[5/5] drop scratch database
+(exit 0)
+
+# Negative 1: wrong BACKUP_KEY
+$ docker compose run --rm -T -e BACKUP_KEY=<another key> backend python -m app.backup verify --actor admin1 aidflow_20261209T095739Z.pgdump.enc
+file           : aidflow_20261209T095739Z.pgdump.enc
+hash matches   : True (expected hash from database)
+decrypts       : False
+dump hash      : None
+RESULT         : FAILED - decryption failed: the file was changed, or BACKUP_KEY is not the key that made it
+
+(exit 1)
+
+# Negative 2: restored data differs (row deleted + audit row edited in the scratch copy)
+$ ./scripts/restore.sh --actor admin1 --keep      (output trimmed to its last line)
+      docker compose exec db sh -c 'dropdb -U "$POSTGRES_USER" --force aidflow_restore_check'
+$ psql aidflow_restore_check: DELETE FROM beneficiaries WHERE id=7; UPDATE audit_logs SET target='x' WHERE id=3
+$ docker compose run --rm -T backend python -m app.backup check --actor admin1 --scratch-db aidflow_restore_check aidflow_20261209T095739Z.pgdump.enc
+file           : aidflow_20261209T095739Z.pgdump.enc
+scratch db     : aidflow_restore_check
+tables checked : 18 (1 differ)
+rows           : 58 restored / 59 in backup
+audit chain    : valid=False rows=3 head matches backup=False
+field key      : beneficiary decrypts=True
+backup age     : 26 s (created 2026-12-09T09:57:39Z)
+live rows since: {'audit_logs': 6, 'backups': 1}
+  DIFFERS beneficiaries: backup={'max_id': 25, 'rows': 25} restored={'rows': 24, 'max_id': 25}
+step check     : 0.208 s
+total          : 0.208 s
+RESULT         : FAILED - 1 table(s) differ from the manifest; restored audit chain broken at id 3
+
+(exit 1)
+
+# Negative 3: one bit of the stored backup file flipped
+$ ./scripts/restore.sh --actor admin1
+Backup        : aidflow_20261209T095739Z.pgdump.enc
+Scratch db    : aidflow_restore_check
+[1/5] verify (hash, decryption, dump hash)
+file           : aidflow_20261209T095739Z.pgdump.enc
+hash matches   : False (expected hash from database)
+decrypts       : False
+dump hash      : None
+RESULT         : FAILED - SHA-256 of the backup file does not match the recorded hash
+
+(exit 1)
+
+# Negative 4: pg_dump fails (wrong database name) -> failed row, no file
+$ docker compose exec -T db sh -c 'pg_dump --format=custom -U "$POSTGRES_USER" -d nosuchdb && printf "\nAIDFLOW-PGDUMP-OK\n"' | docker compose run --rm -T backend python -m app.backup create --actor admin1
+pg_dump: error: connection to server on socket "/var/run/postgresql/.s.PGSQL.5432" failed: FATAL:  database "nosuchdb" does not exist
+ERROR: backup failed: input is not a pg_dump custom-format dump (empty or too short)
+
+(exit 1)
+
+# Negative 5: actor without manage_backups
+$ ./scripts/backup.sh --actor auditor1
+Backing up the database (pg_dump in the db container -> encrypt in the backend container)...
+ERROR: --actor must be an active user with the manage_backups capability (an admin).
+
+(exit 2)
+
+$ ./scripts/backup.sh list
+   2  failed     aidflow_20261209T095812Z.pgdump.enc                    0 bytes  file=NO  error=input is not a pg_dump custom-format dump (empty or too short)
+   1  completed  aidflow_20261209T095739Z.pgdump.enc                68680 bytes  file=yes
+
+# Audit trail of all of the above, and the chain is still intact
+30 backup_create success backup:1
+31 backup_verify success backup:1
+32 backup_restore success backup:1
+33 backup_verify failure backup:1 decryption failed: the file was changed, or BACKUP_KEY is not the key that made it
+34 backup_verify success backup:1
+35 backup_restore success backup:1
+36 backup_restore failure backup:1 1 table(s) differ from the manifest; restored audit chain broken at id 3
+37 backup_verify failure backup:1 SHA-256 of the backup file does not match the recorded hash
+38 backup_create failure backup:2 input is not a pg_dump custom-format dump (empty or too short)
+$ docker compose run --rm backend python -m app.verify_audit
+rows checked : 38
+head hash    : f2e8c56cd387d37178605bdeafccdcb7f42fba18c8e178dd68a1c8f6270432a2
+RESULT       : OK - chain intact

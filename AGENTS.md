@@ -37,6 +37,7 @@ docker compose run --rm backend alembic upgrade head
 docker compose run --rm backend python -m app.create_admin <name>
 ./scripts/dev.sh test                      # backend (pytest) + frontend (vitest)
 python scripts/permission_sweep.py         # route x role sweep (needs backend deps)
+./scripts/backup.sh --actor <admin>       # encrypted backup (W-04); restore.sh checks it in a scratch DB
 ```
 
 The backend container mounts ONLY ./backend (at /app). Anything the container must run
@@ -56,6 +57,7 @@ backend/app/services/          audit.py (hash chain, verify_chain), auth.py, use
 backend/app/db/                base.py (Base), session.py (get_db)
 backend/app/create_admin.py    first admin, hidden password prompt
 backend/app/verify_audit.py    audit chain check (SEC-08): python -m app.verify_audit
+backend/app/backup.py          backups CLI (W-04): python -m app.backup create|list|latest|verify|decrypt|check
 backend/app/tests/             pytest suite (244 tests passed on the merged tree)
 backend/alembic/versions/      0001 users+denylist, 0002 login lockout, 0003 all tables, 0004 distribution 'completed' (next: 0005)
 frontend/src/api/client.js     apiFetch: the only place that talks to the backend
@@ -65,8 +67,9 @@ frontend/src/pages/            Login, Dashboard, Users, Health, Forbidden, NotFo
 frontend/src/test-utils.jsx    mockApi, json, apiError, page helpers for page tests
 nginx/                         aidflow.conf, snippets/ (TLS 1.2/1.3, security headers)
 scripts/                       dev.sh, dev_self_signed_cert.sh, generate_certificates.sh (CA),
-                               permission_sweep.py, check_no_private_keys.sh, check_tls.sh, test_*.sh
-documentation/                 HANDOFF.md, testing_report.md, sec10_tls_evidence.md, audit_chain.md, evidence/
+                               permission_sweep.py, check_no_private_keys.sh, check_tls.sh, test_*.sh,
+                               backup.sh, restore.sh (W-04, documentation/backup_restore.md)
+documentation/                 HANDOFF.md, testing_report.md, sec10_tls_evidence.md, audit_chain.md, backup_restore.md, evidence/
 secrets/                       git-ignored; only README.md is tracked
 ```
 
@@ -160,7 +163,7 @@ Docker stack. None of the 2026-12-05 work has been run on the Docker stack.
 | Distributions, RSA signatures | Distributions built and tested (2026-12-09, S-02): create/list/get/update/cancel/complete API and Distributions page; complete writes OUT movements in one transaction, over-distribution 409 STOCK_TOO_LOW with stock unchanged (parallel test passed on local PostgreSQL); migration 0004 adds status `completed` (D6 revised, confirm). Reads limited to the field officer until Q6. RSA signing (S-03) not started; waits on officer certificates |
 | CA, certificates, CRL, mTLS | CA script, pki.is_valid, certificate list/get/revoke + CRL built and tested (2026-12-08, documentation/pki.md); issue endpoint and cert-login wait for Q6/Q2; mTLS is I-03 |
 | Real audit log and hash chain | Built and tested (2026-12-09, W-02): audit.record writes chained rows under a PostgreSQL advisory lock; GET /audit-logs, POST /audit-logs/verify, python -m app.verify_audit; documentation/audit_chain.md. SEC-08 passed on local PostgreSQL, Docker run pending. Audit page (frontend) not built |
-| Backups and timed restore | Not started (table exists from 0003) |
+| Backups and timed restore | Scripts built (2026-12-09, W-04): scripts/backup.sh (pg_dump in the db container, AES-256-GCM with BACKUP_KEY, SHA-256, aidflow_backups volume, backups row + audit) and scripts/restore.sh (verify, restore into a scratch DB, row counts + audit chain match, timed steps); documentation/backup_restore.md, decisions B1-B8. Real run on Docker/PostgreSQL 16 (Linux) passed; not yet run on Windows Git Bash. Backup API/page and timed SEC-12 restore are I-04/R-05 (Rabia) |
 | Admin TOTP (pyotp is installed) | Not started (lowest priority) |
 | Risk assessment (documentation/risk/) | In progress: draft, scores are starting values for team review |
 | Access Control Policy, Backup and Recovery Policy | Not started |
@@ -209,6 +212,10 @@ services/pki.py        is_valid(db, serial: str) -> bool   # active, not expired
 services/audit.py      record(db, action, *, actor_id, target, outcome="success", details=None)
                        (optional keyword commit=True; app.seed passes False)
                        verify_chain(db, from_id=None, to_id=None) -> {valid, checked, first_bad_id, head_hash}
+services/backups.py    create_backup(db, source, *, actor_id) -> dict      # source = pg_dump stream + OK marker
+                       verify_backup(db, filename, *, actor_id) -> {ok, hash_match, decrypts, ...}
+                       check_restore(db, scratch, filename, *, actor_id, scratch_db, steps=None) -> dict
+                       (BackupError on failure; see documentation/backup_restore.md, "For I-04")
 ```
 
 The handoff guide calls some of these "frozen stubs"; in the merged tree only audit.py
@@ -240,4 +247,6 @@ unlock for a locked account (locks expire after 15 minutes); nginx blanks the
 X-SSL-Client-Verify and X-SSL-Client-S-DN headers until mTLS is implemented (I-03); the
 backend holds the intermediate CA key (read-only) to sign the CRL (documentation/pki.md);
 the audit chain can be rebuilt by someone with full database control, and rows cut off its
-end are only caught with `verify_audit --expect-head` (documentation/audit_chain.md).
+end are only caught with `verify_audit --expect-head` (documentation/audit_chain.md);
+backups are manual, have one key version, cover the database only (not receipt files or
+secrets/), and restore only into a scratch database so far (documentation/backup_restore.md).

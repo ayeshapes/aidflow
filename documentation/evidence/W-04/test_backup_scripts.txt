@@ -1,0 +1,25 @@
+PASS: backup.sh without arguments shows usage (exit 2)
+PASS: backup.sh refuses a username with shell characters
+PASS: backup.sh stops when the db container is not running
+PASS: backup.sh --actor admin1 succeeds
+PASS: pg_dump runs in the db container, variables expanded there
+PASS: the dump is piped to app.backup create in a backend container
+PASS: backup.sh fails when pg_dump fails (pipefail)
+PASS: backup.sh list
+PASS: backup.sh needs .env
+PASS: restore.sh without --actor shows usage (exit 2)
+PASS: restore.sh refuses an unsafe scratch database name
+PASS: restore.sh refuses a path instead of a backup name
+PASS: restore.sh (latest) succeeds
+PASS: latest is resolved (CR stripped) and verified first
+PASS: scratch database is created
+PASS: pg_restore runs in the db container into the scratch database
+PASS: check gets the timed steps
+PASS: steps run in order: latest, verify, create, decrypt|pg_restore, check, drop
+PASS: no host path is passed to a container
+PASS: --keep leaves the scratch database; --json and a named backup are passed on
+PASS: a failed verify stops before anything is restored
+PASS: a failed pg_restore is recorded (check --failed) and the scratch database dropped
+PASS: a failed check exits 1 (and still drops the scratch database)
+
+ALL BACKUP SCRIPT TESTS PASSED

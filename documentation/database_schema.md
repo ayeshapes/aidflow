@@ -553,3 +553,8 @@ Owner: Audit & backups. Append-only: **no** (status running → completed or fai
 | completed_at | DateTime(tz) | NULL |
 
 Restores are not rows here; each restore is an `audit_logs` entry (`backup_restore`).
+
+As built in W-04 (2026-12-09, no migration): a backup row is inserted once, as `completed` or
+`failed`. The plan's `backup_records.duration_seconds`, the SHA-256 of the plaintext dump and the
+per-table row counts are kept in the manifest file next to the backup and in the `backup_create`
+audit entry (decision B4 in [backup_restore.md](backup_restore.md)).
