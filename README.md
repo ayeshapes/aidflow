@@ -176,6 +176,18 @@ docker compose run --rm backend python -m app.verify_audit --expect-head <head h
 ```
 Details and limitations: `documentation/audit_chain.md`. SEC-08 steps: `documentation/testing_report.md`.
 
+### Backups and restore check (ticket W-04)
+Needs `BACKUP_KEY` in `.env` (`openssl rand -hex 32`; keep a copy outside this laptop) and a running,
+migrated stack. `--actor` is an admin username.
+```bash
+./scripts/backup.sh --actor admin1          # pg_dump (db container) -> AES-256-GCM -> aidflow_backups volume
+./scripts/backup.sh list
+./scripts/restore.sh --actor admin1         # newest backup -> scratch database -> compare row counts
+bash scripts/test_backup_scripts.sh         # script tests, no Docker needed
+```
+The live database is never changed by `restore.sh`. Design, Git Bash notes and decisions:
+`documentation/backup_restore.md`.
+
 ## Backend layout (`backend/app`)
 | Folder | Purpose |
 |---|---|

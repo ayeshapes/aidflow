@@ -14,6 +14,7 @@ Date of run: 2026-11-27. Scope: SEC-01, SEC-02, SEC-03, SEC-11 (plus the support
 | SEC-10 | TLS with the CA-issued certificate (check_tls.sh) | DRY RUN ONLY: 14/15 on a throwaway stack 2026-12-08 (5b needs a 3DES-capable OpenSSL); team run pending, see sec10_tls_evidence.md and pki.md |
 | SEC-04 | Beneficiary PII encrypted at rest; a field officer sees only their own beneficiaries | NOT YET RUN (Docker stack); app-level checks pass (2026-12-08), see section |
 | SEC-08 | An altered audit row fails hash-chain verification | NOT YET RUN (Docker stack); passed on local PostgreSQL 16 and in-process (2026-12-09), see section |
+| SEC-12 | Encrypted backup restore (timed) | NOT YET RUN (Rabia, I-04/R-05). W-04 groundwork passed on a Linux Docker stack 2026-12-09: backup, scratch restore, row counts match, tampering refused; see "W-04 backup and restore" below |
 
 Full backend suite at the time of the run:
 ```text
@@ -507,6 +508,23 @@ exit code: 1
 **Notes**
 - `audit.record` is now real, so the `outcome=failure` records mentioned for SEC-06 and the `beneficiary_view` entry in SEC-04 are written to `audit_logs` too. Those module tests still check them with a spy.
 - Limitations (full database control can rebuild the chain; a cut tail needs `--expect-head`) are in [audit_chain.md](audit_chain.md).
+
+## W-04 backup and restore (groundwork for SEC-12)
+
+Not the SEC-12 test itself: SEC-12 is the timed, manual restore owned by Rabia (with Warisha) and
+needs the I-04 page and the R-05 timing log. This section records what the W-04 scripts showed.
+
+| Field | Content |
+|---|---|
+| **Ticket** | W-04: backup/restore scripts (pg_dump, AES-GCM encrypt, SHA-256; restore to scratch DB with hash verification). Done when: restore reproduces row counts. |
+| **Environment** | Linux, Docker 29.9.3, `postgres:16` (16.16), backend image from `backend/requirements.txt`, migrations 0001 to 0004, synthetic data (4 users, 25 beneficiaries, 29 audit rows). Not Windows Git Bash. |
+| **Steps** | `./scripts/backup.sh --actor admin1`, `./scripts/restore.sh --actor admin1`, then five negative cases. Full output: [evidence/W-04/e2e_run.txt](evidence/W-04/e2e_run.txt). |
+| **Result** | Backup 68,680 bytes in 0.09 s. Restore check: 18 tables, 59/59 rows, 0 tables differ, audit chain valid and ending at the backup's head, beneficiary field decrypts; steps verify 2.23 s, create_db 0.29 s, pg_restore 1.68 s, check 0.17 s (total 4.37 s, mostly container start-up). Wrong `BACKUP_KEY`, a flipped bit in the file, a deleted row plus an edited audit row in the restored copy, a failing pg_dump and a non-admin actor were all refused with exit code 1 or 2 and audited as failures. `verify_audit` afterwards: chain intact. |
+| **Pass / Fail** | **PASS** for W-04 on Linux. To repeat on each team laptop (Git Bash): ________ |
+| **Date / Tester** | 2026-12-09, run by the assistant. |
+
+Automated: `app/tests/test_backups.py` (72 tests, in the backend suite) and
+`scripts/test_backup_scripts.sh` (23 checks, output in [evidence/W-04/test_backup_scripts.txt](evidence/W-04/test_backup_scripts.txt)).
 
 ## Observations and limitations
 
