@@ -1,0 +1,69 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.2.0, pluggy-1.7.0 -- <venv>/bin/python
+rootdir: aidflow/backend
+configfile: pytest.ini
+plugins: anyio-4.16.0
+collecting ... collected 54 items
+
+app/tests/test_sec05_tampered_ciphertext.py::test_sec05_every_single_bit_flip_is_rejected PASSED [  1%]
+app/tests/test_sec05_tampered_ciphertext.py::test_sec05_each_part_of_the_token_is_protected[nonce-0] PASSED [  3%]
+app/tests/test_sec05_tampered_ciphertext.py::test_sec05_each_part_of_the_token_is_protected[nonce-11] PASSED [  5%]
+app/tests/test_sec05_tampered_ciphertext.py::test_sec05_each_part_of_the_token_is_protected[ciphertext-12] PASSED [  7%]
+app/tests/test_sec05_tampered_ciphertext.py::test_sec05_each_part_of_the_token_is_protected[ciphertext-36] PASSED [  9%]
+app/tests/test_sec05_tampered_ciphertext.py::test_sec05_each_part_of_the_token_is_protected[tag--16] PASSED [ 11%]
+app/tests/test_sec05_tampered_ciphertext.py::test_sec05_each_part_of_the_token_is_protected[tag--1] PASSED [ 12%]
+app/tests/test_sec05_tampered_ciphertext.py::test_sec05_ciphertext_cannot_be_edited_to_a_chosen_value PASSED [ 14%]
+app/tests/test_sec05_tampered_ciphertext.py::test_sec05_token_made_with_another_key_is_rejected PASSED [ 16%]
+app/tests/test_sec05_tampered_ciphertext.py::test_sec05_tag_cannot_be_stripped_or_shortened PASSED [ 18%]
+app/tests/test_sec05_tampered_ciphertext.py::test_sec05_one_flipped_bit_in_any_pii_column_is_refused[address] PASSED [ 20%]
+app/tests/test_sec05_tampered_ciphertext.py::test_sec05_one_flipped_bit_in_any_pii_column_is_refused[full_name] PASSED [ 22%]
+app/tests/test_sec05_tampered_ciphertext.py::test_sec05_one_flipped_bit_in_any_pii_column_is_refused[national_id] PASSED [ 24%]
+app/tests/test_sec05_tampered_ciphertext.py::test_sec05_one_flipped_bit_in_any_pii_column_is_refused[phone] PASSED [ 25%]
+app/tests/test_sec05_tampered_ciphertext.py::test_sec05_other_tampering_of_the_name_column_is_refused[plaintext] PASSED [ 27%]
+app/tests/test_sec05_tampered_ciphertext.py::test_sec05_other_tampering_of_the_name_column_is_refused[other_column] PASSED [ 29%]
+app/tests/test_sec05_tampered_ciphertext.py::test_sec05_other_tampering_of_the_name_column_is_refused[other_key] PASSED [ 31%]
+app/tests/test_sec05_tampered_ciphertext.py::test_sec05_other_tampering_of_the_name_column_is_refused[truncated] PASSED [ 33%]
+app/tests/test_sec05_tampered_ciphertext.py::test_sec05_other_tampering_of_the_name_column_is_refused[not_base64] PASSED [ 35%]
+app/tests/test_sec05_tampered_ciphertext.py::test_sec05_admin_masked_view_is_refused_too PASSED [ 37%]
+app/tests/test_sec05_tampered_ciphertext.py::test_sec05_list_refuses_instead_of_skipping_the_bad_row PASSED [ 38%]
+app/tests/test_sec05_tampered_ciphertext.py::test_sec05_auditor_never_decrypts_so_is_not_affected PASSED [ 40%]
+app/tests/test_sec05_tampered_ciphertext.py::test_sec05_failure_is_logged_without_the_token PASSED [ 42%]
+app/tests/test_sec05_tampered_ciphertext.py::test_sec05_failure_is_recorded_in_the_audit_chain PASSED [ 44%]
+app/tests/test_crypto.py::test_signatures_are_frozen PASSED              [ 46%]
+app/tests/test_crypto.py::test_round_trip[Test Person One] PASSED        [ 48%]
+app/tests/test_crypto.py::test_round_trip[] PASSED                       [ 50%]
+app/tests/test_crypto.py::test_round_trip[\u0637\u0628 \u0679\u06cc\u0633\u0679 \u2603] PASSED [ 51%]
+app/tests/test_crypto.py::test_round_trip[text3] PASSED                  [ 53%]
+app/tests/test_crypto.py::test_round_trip_without_context PASSED         [ 55%]
+app/tests/test_crypto.py::test_token_format PASSED                       [ 57%]
+app/tests/test_crypto.py::test_random_nonce_same_input_gives_different_tokens PASSED [ 59%]
+app/tests/test_crypto.py::test_encrypt_rejects_non_string PASSED         [ 61%]
+app/tests/test_crypto.py::test_optional_helpers_keep_none PASSED         [ 62%]
+app/tests/test_crypto.py::test_any_flipped_byte_is_rejected[0] PASSED    [ 64%]
+app/tests/test_crypto.py::test_any_flipped_byte_is_rejected[5] PASSED    [ 66%]
+app/tests/test_crypto.py::test_any_flipped_byte_is_rejected[11] PASSED   [ 68%]
+app/tests/test_crypto.py::test_any_flipped_byte_is_rejected[12] PASSED   [ 70%]
+app/tests/test_crypto.py::test_any_flipped_byte_is_rejected[20] PASSED   [ 72%]
+app/tests/test_crypto.py::test_any_flipped_byte_is_rejected[-16] PASSED  [ 74%]
+app/tests/test_crypto.py::test_any_flipped_byte_is_rejected[-1] PASSED   [ 75%]
+app/tests/test_crypto.py::test_wrong_context_is_rejected PASSED          [ 77%]
+app/tests/test_crypto.py::test_wrong_key_is_rejected PASSED              [ 79%]
+app/tests/test_crypto.py::test_truncated_and_extended_tokens_are_rejected PASSED [ 81%]
+app/tests/test_crypto.py::test_malformed_tokens_are_rejected[plaintext name] PASSED [ 83%]
+app/tests/test_crypto.py::test_malformed_tokens_are_rejected[v2:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==] PASSED [ 85%]
+app/tests/test_crypto.py::test_malformed_tokens_are_rejected[v1:not base64!!] PASSED [ 87%]
+app/tests/test_crypto.py::test_malformed_tokens_are_rejected[v1:] PASSED [ 88%]
+app/tests/test_crypto.py::test_malformed_tokens_are_rejected[] PASSED    [ 90%]
+app/tests/test_crypto.py::test_malformed_tokens_are_rejected[None] PASSED [ 92%]
+app/tests/test_crypto.py::test_malformed_tokens_are_rejected[123] PASSED [ 94%]
+app/tests/test_crypto.py::test_error_message_never_contains_token_or_plaintext PASSED [ 96%]
+app/tests/test_crypto.py::test_key_must_be_base64_of_32_bytes PASSED     [ 98%]
+app/tests/test_crypto.py::test_settings_refuse_a_bad_key_at_startup PASSED [100%]
+
+=============================== warnings summary ===============================
+../../../../..<venv>/lib/python3.13/site-packages/fastapi/testclient.py:1
+  <venv>/lib/python3.13/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 54 passed, 1 warning in 1.04s =========================
