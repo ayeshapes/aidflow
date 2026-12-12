@@ -1,0 +1,18 @@
+$ openssl x509 -in documentation/evidence/sec10/served_leaf.crt -noout -ext subjectAltName
+X509v3 Subject Alternative Name: 
+    DNS:localhost, IP Address:127.0.0.1, IP Address:0:0:0:0:0:0:0:1
+[exit code 0]
+
+$ openssl x509 -in documentation/evidence/sec10/served_leaf.crt -noout -checkip 127.0.0.1
+IP 127.0.0.1 does match certificate
+[exit code 0]
+
+$ openssl x509 -in documentation/evidence/sec10/served_leaf.crt -noout -startdate -enddate
+notBefore=Dec 12 13:17:38 2026 GMT
+notAfter=Dec 12 13:17:38 2027 GMT
+[exit code 0]
+
+$ openssl x509 -in documentation/evidence/sec10/served_leaf.crt -noout -checkend 0
+Certificate will not expire
+[exit code 0]
+

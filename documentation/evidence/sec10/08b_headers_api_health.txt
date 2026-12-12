@@ -1,0 +1,17 @@
+$ curl -sk --max-time 15 -o /dev/null -D - -w HTTP_CODE:%{http_code}\n https://127.0.0.1:443/api/health
+HTTP/1.1 200 OK
+Server: nginx
+Date: Sat, 12 Dec 2026 14:21:07 GMT
+Content-Type: application/json
+Content-Length: 25
+Connection: keep-alive
+vary: Origin
+Strict-Transport-Security: max-age=31536000
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: strict-origin-when-cross-origin
+Content-Security-Policy: default-src 'none'; frame-ancestors 'none'
+
+HTTP_CODE:200
+[exit code 0]
+

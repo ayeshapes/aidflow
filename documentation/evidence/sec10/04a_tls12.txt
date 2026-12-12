@@ -1,0 +1,78 @@
+$ openssl s_client -connect 127.0.0.1:443 -tls1_2
+Connecting to 127.0.0.1
+Can't use SSL_get_servername
+depth=1 O=AidFlow Lab (CS-353), OU=Certificate Authority, CN=AidFlow Intermediate CA
+verify error:num=20:unable to get local issuer certificate
+verify return:1
+depth=0 O=AidFlow Lab (CS-353), OU=AidFlow Web, CN=localhost
+verify return:1
+CONNECTED(00000208)
+---
+Certificate chain
+ 0 s:O=AidFlow Lab (CS-353), OU=AidFlow Web, CN=localhost
+   i:O=AidFlow Lab (CS-353), OU=Certificate Authority, CN=AidFlow Intermediate CA
+   a:PKEY: EC, (prime256v1); sigalg: sha256WithRSAEncryption
+   v:NotBefore: Dec 12 13:17:38 2026 GMT; NotAfter: Dec 12 13:17:38 2027 GMT
+ 1 s:O=AidFlow Lab (CS-353), OU=Certificate Authority, CN=AidFlow Intermediate CA
+   i:O=AidFlow Lab (CS-353), OU=Certificate Authority, CN=AidFlow Root CA
+   a:PKEY: RSA, 3072 (bit); sigalg: sha256WithRSAEncryption
+   v:NotBefore: Dec 12 13:17:11 2026 GMT; NotAfter: Dec 11 13:17:11 2031 GMT
+---
+Server certificate
+-----BEGIN CERTIFICATE-----
+MIIDjjCCAfagAwIBAgIQV9Y4qTPhoBMbmn4vr7WakTANBgkqhkiG9w0BAQsFADBh
+MR0wGwYDVQQKDBRBaWRGbG93IExhYiAoQ1MtMzUzKTEeMBwGA1UECwwVQ2VydGlm
+aWNhdGUgQXV0aG9yaXR5MSAwHgYDVQQDDBdBaWRGbG93IEludGVybWVkaWF0ZSBD
+QTAeFw0yNjEyMTIxMzE3MzhaFw0yNzEyMTIxMzE3MzhaMEkxHTAbBgNVBAoMFEFp
+ZEZsb3cgTGFiIChDUy0zNTMpMRQwEgYDVQQLDAtBaWRGbG93IFdlYjESMBAGA1UE
+AwwJbG9jYWxob3N0MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEb2/3NXaQK0dV
+583ZICtQ02v4PMzBJ5OVyDByrUVlARZD/hmzw6w1KK3HalcqnZ+FF2PEX3qKSrxA
+lCneqth+oqOBpDCBoTAdBgNVHQ4EFgQU7w9WjTnns3vO+spMOf/kRT3BGBEwHwYD
+VR0jBBgwFoAUUrpwbqDmNoL8PTVVzPnst+jjiXEwDAYDVR0TAQH/BAIwADAOBgNV
+HQ8BAf8EBAMCB4AwEwYDVR0lBAwwCgYIKwYBBQUHAwEwLAYDVR0RBCUwI4IJbG9j
+YWxob3N0hwR/AAABhxAAAAAAAAAAAAAAAAAAAAABMA0GCSqGSIb3DQEBCwUAA4IB
+gQAxCod2kELWx3evTHDGHWjqid+H9GiraNdmt+DfAPQn4xJx6R7Mt3kut/tNO0qs
+yghKrvjRvpHoxED/JfZvkClU/dZdYLDRV4ggQEAg0oOR9KrGtdNWb1N8ez6Tq14F
+nXHsBm9VOjWc4qUDbgjvheg5x20LwVNSKBLG3Vw1vpWgrZLiK3qEZkBu500XlS4M
+QpLdg/1TmpAvioYjPD9QTdSnsXAhoFjsV5rSciNTSlppHB+z+hiaFhTq07Bfd17/
+q5wH49vaOJAzPu5DWwPsfvf7rfrEyZlzVOjPjVAXtArDt2cuKxNTBQn3ohQyHRRl
+XuFXnrcoslMnhCcuwcyl9xtUJEypjs8hsbrMV/DO6TLGHmPaiVgYs1+XQV+ZKww1
+mZXdVqYys+u8K0gR5wSVg5/qkc4omJ2c1KUJyu9aUr5phTx4C93tSWwEeqCUDdol
+ZFEImPP7QGLBqkL3/xIOz3Rv/qNhoGEy+/1NMMX7GfncPKDb66FRe3Vdf/Na5UcV
+Whk=
+-----END CERTIFICATE-----
+subject=O=AidFlow Lab (CS-353), OU=AidFlow Web, CN=localhost
+issuer=O=AidFlow Lab (CS-353), OU=Certificate Authority, CN=AidFlow Intermediate CA
+---
+No client certificate CA names sent
+Peer signing digest: SHA256
+Peer signature type: ecdsa_secp256r1_sha256
+Peer Temp Key: X25519, 253 bits
+---
+SSL handshake has read 2536 bytes and written 284 bytes
+Verification error: unable to get local issuer certificate
+---
+New, TLSv1.2, Cipher is ECDHE-ECDSA-AES256-GCM-SHA384
+Protocol: TLSv1.2
+Server public key is 256 bit
+Secure Renegotiation IS supported
+Compression: NONE
+Expansion: NONE
+No ALPN negotiated
+SSL-Session:
+    Protocol  : TLSv1.2
+    Cipher    : ECDHE-ECDSA-AES256-GCM-SHA384
+    Session-ID: DF7B3E26E2B4E910DBF0A0979BCD81BCF0758C6936A63997402B8C4B3ACCA3F4
+    Session-ID-ctx: 
+    Master-Key: 5BC10D3CE819C0D519F4A0089EEC3CD7C1D49CF2619124EC5C991CBF478DE933AA6C1A8F48E08AEC7A195D8C5BF7F01F
+    PSK identity: None
+    PSK identity hint: None
+    SRP username: None
+    Start Time: 1797085255
+    Timeout   : 7200 (sec)
+    Verify return code: 20 (unable to get local issuer certificate)
+    Extended master secret: yes
+---
+DONE
+[exit code 0]
+

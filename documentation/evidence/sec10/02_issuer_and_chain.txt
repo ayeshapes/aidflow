@@ -1,0 +1,9 @@
+$ openssl x509 -in documentation/evidence/sec10/served_leaf.crt -noout -subject -issuer -nameopt RFC2253
+subject=CN=localhost,OU=AidFlow Web,O=AidFlow Lab (CS-353)
+issuer=CN=AidFlow Intermediate CA,OU=Certificate Authority,O=AidFlow Lab (CS-353)
+[exit code 0]
+
+$ openssl verify -CAfile D:/aidflow/secrets/pki/root_ca.crt -no-CApath -no-CAstore -purpose sslserver -untrusted documentation/evidence/sec10/served_intermediates.crt documentation/evidence/sec10/served_leaf.crt
+documentation/evidence/sec10/served_leaf.crt: OK
+[exit code 0]
+

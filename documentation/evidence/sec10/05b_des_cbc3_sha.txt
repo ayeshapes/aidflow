@@ -1,0 +1,5 @@
+$ openssl s_client -connect 127.0.0.1:443 -tls1_2 -cipher DES-CBC3-SHA:@SECLEVEL=0
+Call to SSL_CONF_cmd(-cipher, DES-CBC3-SHA:@SECLEVEL=0) failed
+78280000:error:0A0000B9:SSL routines:SSL_CTX_set_cipher_list:no cipher match:../openssl-3.5.7/ssl/ssl_lib.c:3377:
+[exit code 1]
+

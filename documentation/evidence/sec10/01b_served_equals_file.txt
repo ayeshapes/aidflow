@@ -1,0 +1,8 @@
+$ openssl x509 -in ./secrets/server.crt -noout -fingerprint -sha256
+sha256 Fingerprint=06:A7:AC:D3:10:D3:24:73:D5:F7:28:56:6B:82:EB:12:9C:EB:9D:6F:A8:15:F6:12:D2:3C:23:E1:7A:B6:E2:F6
+[exit code 0]
+
+$ openssl x509 -in documentation/evidence/sec10/served_leaf.crt -noout -fingerprint -sha256
+sha256 Fingerprint=06:A7:AC:D3:10:D3:24:73:D5:F7:28:56:6B:82:EB:12:9C:EB:9D:6F:A8:15:F6:12:D2:3C:23:E1:7A:B6:E2:F6
+[exit code 0]
+

@@ -1,0 +1,113 @@
+$ openssl s_client -connect 127.0.0.1:443 -tls1_3
+Connecting to 127.0.0.1
+Can't use SSL_get_servername
+depth=1 O=AidFlow Lab (CS-353), OU=Certificate Authority, CN=AidFlow Intermediate CA
+verify error:num=20:unable to get local issuer certificate
+verify return:1
+depth=0 O=AidFlow Lab (CS-353), OU=AidFlow Web, CN=localhost
+verify return:1
+CONNECTED(000001FC)
+---
+Certificate chain
+ 0 s:O=AidFlow Lab (CS-353), OU=AidFlow Web, CN=localhost
+   i:O=AidFlow Lab (CS-353), OU=Certificate Authority, CN=AidFlow Intermediate CA
+   a:PKEY: EC, (prime256v1); sigalg: sha256WithRSAEncryption
+   v:NotBefore: Dec 12 13:17:38 2026 GMT; NotAfter: Dec 12 13:17:38 2027 GMT
+ 1 s:O=AidFlow Lab (CS-353), OU=Certificate Authority, CN=AidFlow Intermediate CA
+   i:O=AidFlow Lab (CS-353), OU=Certificate Authority, CN=AidFlow Root CA
+   a:PKEY: RSA, 3072 (bit); sigalg: sha256WithRSAEncryption
+   v:NotBefore: Dec 12 13:17:11 2026 GMT; NotAfter: Dec 11 13:17:11 2031 GMT
+---
+Server certificate
+-----BEGIN CERTIFICATE-----
+MIIDjjCCAfagAwIBAgIQV9Y4qTPhoBMbmn4vr7WakTANBgkqhkiG9w0BAQsFADBh
+MR0wGwYDVQQKDBRBaWRGbG93IExhYiAoQ1MtMzUzKTEeMBwGA1UECwwVQ2VydGlm
+aWNhdGUgQXV0aG9yaXR5MSAwHgYDVQQDDBdBaWRGbG93IEludGVybWVkaWF0ZSBD
+QTAeFw0yNjEyMTIxMzE3MzhaFw0yNzEyMTIxMzE3MzhaMEkxHTAbBgNVBAoMFEFp
+ZEZsb3cgTGFiIChDUy0zNTMpMRQwEgYDVQQLDAtBaWRGbG93IFdlYjESMBAGA1UE
+AwwJbG9jYWxob3N0MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEb2/3NXaQK0dV
+583ZICtQ02v4PMzBJ5OVyDByrUVlARZD/hmzw6w1KK3HalcqnZ+FF2PEX3qKSrxA
+lCneqth+oqOBpDCBoTAdBgNVHQ4EFgQU7w9WjTnns3vO+spMOf/kRT3BGBEwHwYD
+VR0jBBgwFoAUUrpwbqDmNoL8PTVVzPnst+jjiXEwDAYDVR0TAQH/BAIwADAOBgNV
+HQ8BAf8EBAMCB4AwEwYDVR0lBAwwCgYIKwYBBQUHAwEwLAYDVR0RBCUwI4IJbG9j
+YWxob3N0hwR/AAABhxAAAAAAAAAAAAAAAAAAAAABMA0GCSqGSIb3DQEBCwUAA4IB
+gQAxCod2kELWx3evTHDGHWjqid+H9GiraNdmt+DfAPQn4xJx6R7Mt3kut/tNO0qs
+yghKrvjRvpHoxED/JfZvkClU/dZdYLDRV4ggQEAg0oOR9KrGtdNWb1N8ez6Tq14F
+nXHsBm9VOjWc4qUDbgjvheg5x20LwVNSKBLG3Vw1vpWgrZLiK3qEZkBu500XlS4M
+QpLdg/1TmpAvioYjPD9QTdSnsXAhoFjsV5rSciNTSlppHB+z+hiaFhTq07Bfd17/
+q5wH49vaOJAzPu5DWwPsfvf7rfrEyZlzVOjPjVAXtArDt2cuKxNTBQn3ohQyHRRl
+XuFXnrcoslMnhCcuwcyl9xtUJEypjs8hsbrMV/DO6TLGHmPaiVgYs1+XQV+ZKww1
+mZXdVqYys+u8K0gR5wSVg5/qkc4omJ2c1KUJyu9aUr5phTx4C93tSWwEeqCUDdol
+ZFEImPP7QGLBqkL3/xIOz3Rv/qNhoGEy+/1NMMX7GfncPKDb66FRe3Vdf/Na5UcV
+Whk=
+-----END CERTIFICATE-----
+subject=O=AidFlow Lab (CS-353), OU=AidFlow Web, CN=localhost
+issuer=O=AidFlow Lab (CS-353), OU=Certificate Authority, CN=AidFlow Intermediate CA
+---
+No client certificate CA names sent
+Peer signing digest: SHA256
+Peer signature type: ecdsa_secp256r1_sha256
+Peer Temp Key: X25519, 253 bits
+---
+SSL handshake has read 2616 bytes and written 1538 bytes
+Verification error: unable to get local issuer certificate
+---
+New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384
+Protocol: TLSv1.3
+Server public key is 256 bit
+This TLS version forbids renegotiation.
+Compression: NONE
+Expansion: NONE
+No ALPN negotiated
+Early data was not sent
+Verify return code: 20 (unable to get local issuer certificate)
+---
+DONE
+---
+Post-Handshake New Session Ticket arrived:
+SSL-Session:
+    Protocol  : TLSv1.3
+    Cipher    : TLS_AES_256_GCM_SHA384
+    Session-ID: 2ADB08EB2AD3355DFCAB5B1A57789BA0EB1F9431C892BEEA1ED6FC9D94B8D592
+    Session-ID-ctx: 
+    Resumption PSK: 91AB7FCF6E18158051FA7B3EE62A4E3AFF4451F328A3BA54B6C2887103A81A8E0A19E6068AA1800BA9789D4BBF2244BA
+    PSK identity: None
+    PSK identity hint: None
+    SRP username: None
+    TLS session ticket lifetime hint: 86400 (seconds)
+    TLS session ticket:
+    0000 - a0 3d 3e 4a 8a 22 ca f6-a1 06 45 79 28 26 dc 48   .=>J."....Ey(&.H
+    0010 - 53 e5 3d ec d3 70 e3 0a-88 67 74 7c d2 22 57 97   S.=..p...gt|."W.
+
+    Start Time: 1797085256
+    Timeout   : 7200 (sec)
+    Verify return code: 20 (unable to get local issuer certificate)
+    Extended master secret: no
+    Max Early Data: 0
+---
+read R BLOCK
+---
+Post-Handshake New Session Ticket arrived:
+SSL-Session:
+    Protocol  : TLSv1.3
+    Cipher    : TLS_AES_256_GCM_SHA384
+    Session-ID: 58DD85DC4C8C78FC842C5F3CC58A5F81333F0EBFB64D160BFFB249165D24C442
+    Session-ID-ctx: 
+    Resumption PSK: FD3D29F0FB587AC9AC874C2E9FE898890C4609FF5B60851A03D6967638BDD7A0EBC7B3A87834A35A2E97AD33689B420E
+    PSK identity: None
+    PSK identity hint: None
+    SRP username: None
+    TLS session ticket lifetime hint: 86400 (seconds)
+    TLS session ticket:
+    0000 - e4 88 37 22 5d cc 24 16-7e 48 a2 f5 51 0e 04 c1   ..7"].$.~H..Q...
+    0010 - 3b 45 11 7c 64 73 35 da-cf 53 1a 25 63 46 7c 7e   ;E.|ds5..S.%cF|~
+
+    Start Time: 1797085256
+    Timeout   : 7200 (sec)
+    Verify return code: 20 (unable to get local issuer certificate)
+    Extended master secret: no
+    Max Early Data: 0
+---
+read R BLOCK
+[exit code 0]
+

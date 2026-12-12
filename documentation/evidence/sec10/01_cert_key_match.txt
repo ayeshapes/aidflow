@@ -1,0 +1,20 @@
+cert file: ./secrets/server.crt
+key file:  ./secrets/server.key
+(only PUBLIC keys are shown below; the private key is never printed)
+
+$ openssl x509 -in ./secrets/server.crt -noout -pubkey
+-----BEGIN PUBLIC KEY-----
+MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEb2/3NXaQK0dV583ZICtQ02v4PMzB
+J5OVyDByrUVlARZD/hmzw6w1KK3HalcqnZ+FF2PEX3qKSrxAlCneqth+og==
+-----END PUBLIC KEY-----
+[exit code 0]
+
+$ openssl pkey -in ./secrets/server.key -pubout -passin pass:
+-----BEGIN PUBLIC KEY-----
+MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEb2/3NXaQK0dV583ZICtQ02v4PMzB
+J5OVyDByrUVlARZD/hmzw6w1KK3HalcqnZ+FF2PEX3qKSrxAlCneqth+og==
+-----END PUBLIC KEY-----
+[exit code 0]
+
+sha256(public key of cert) = 2ef65089999dd75357af507a58033b55d3dcd93d22c9da87307fe945c8c164b0
+sha256(public key of key)  = 2ef65089999dd75357af507a58033b55d3dcd93d22c9da87307fe945c8c164b0
