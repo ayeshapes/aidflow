@@ -64,6 +64,7 @@ OWN_ONLY: dict[str, frozenset[str]] = {
     "view_beneficiary": frozenset({FIELD}),   # "Own assigned only"
     "sign_distribution": frozenset({FIELD}),  # "Yes (own)"
     "view_certificates": frozenset({FIELD}),  # "Own"
+    "verify_distribution_signature": frozenset({FIELD}),  # own distributions only
 }
 
 # How much beneficiary PII each role sees: full, masked, or none.

@@ -51,6 +51,10 @@ services:
       # revoke answers 503 PKI_NOT_CONFIGURED; everything else works.)
       - ./secrets/pki/intermediate:/run/pki/intermediate:ro
       - ./secrets/pki/crl:/run/pki/crl
+      # Officer signing keys (S-03, plan D3): each key is ENCRYPTED under the officer's own login
+      # password (python -m app.officer_keys protect), read-only here. The backend can sign only
+      # while the officer types that password. Missing folder = signing answers 422.
+      - ./secrets/pki/officers:/run/pki/officers:ro
       # Supplier receipt files (SEC-06): named volume, survives container rebuilds.
       # The backend writes only server-generated names here (settings.receipt_dir).
       - aidflow_receipts:/data/receipts

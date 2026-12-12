@@ -211,7 +211,7 @@ on the host). The permission sweep report in documentation/evidence/ is from 202
 | JWT login/logout, bcrypt, user management, token denylist | Done |
 | Permission matrix, SEC-01/02/03/11, lockout, permission sweep | Done and tested (pytest: 68 matrix checks, 0 mismatches) |
 | Frontend shell: login, route guards, Users page, Dashboard | Done; plus Donations, Suppliers, Purchases, Inventory, Beneficiaries, Distributions pages |
-| nginx HTTPS | Done; CA-issued certificate via generate_certificates.sh; client_max_body_size 6m on /api/. SEC-10 live run done 2026-12-12 (see SEC evidence) |
+| nginx HTTPS | Done; CA-issued certificate via generate_certificates.sh; client_max_body_size 6m on /api/. SEC-10 live run pending (rerun check_tls.sh with host 127.0.0.1) |
 | Schema doc, API contracts, models, migrations 0001 to 0004 | Done (D1-D16 unconfirmed) |
 | Donations, procurement, inventory, receipts | Core backend + pages built and tested. MISSING: deactivate routes for donors/suppliers/items; receipt list/get routes and verification columns; endpoints for `donation_receipt` and `adjustment_damage` stock reasons; `purchases.donation_id` (migration 0005) |
 | Seed script (app.seed), sha256_file helper | Done |
@@ -229,8 +229,7 @@ on the host). The permission sweep report in documentation/evidence/ is from 202
 SEC evidence: SEC-01, 02, 03, 11 PASSED (pytest, in-process, rerun inside Docker 2026-12-12);
 SEC-04, SEC-05, SEC-06, SEC-07 pass at app level (in-process), live-stack runs pending;
 SEC-07 API run waits on S-03; SEC-08 passed on local PostgreSQL 16, live-stack run pending;
-SEC-10 live run 2026-12-12 on the Docker stack (host 127.0.0.1): 14 passed, 1 not verifiable (5b
-3DES: local OpenSSL 3.5 cannot offer it; the cipher allow-list excludes it, test_a05_config PASS). SEC-12 NOT YET RUN;
+SEC-10 dry run passed on a throwaway stack, live run of check_tls.sh pending; SEC-12 NOT YET RUN;
 SEC-09 undefined in the repository.
 
 ## 8. Planned data model (owners agree details in the schema workshop)

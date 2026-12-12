@@ -123,6 +123,10 @@ ROUTE_CAPABILITY: dict[tuple[str, str], str] = {
     ("PATCH", "/api/distributions/{distribution_id}"): "sign_distribution",
     ("POST", "/api/distributions/{distribution_id}/cancel"): "sign_distribution",
     ("POST", "/api/distributions/{distribution_id}/complete"): "sign_distribution",
+    ("POST", "/api/distributions/{distribution_id}/signing-payload"): "sign_distribution",
+    ("POST", "/api/distributions/{distribution_id}/sign"): "sign_distribution",
+    ("GET", "/api/distributions/{distribution_id}/acknowledgments"): "verify_distribution_signature",
+    ("POST", "/api/acknowledgments/{acknowledgment_id}/verify"): "verify_distribution_signature",
     ("GET", "/api/audit-logs"): "view_audit_log",
     ("POST", "/api/audit-logs/verify"): "view_audit_log",
 }

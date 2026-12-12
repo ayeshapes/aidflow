@@ -10,7 +10,9 @@ sign_distribution too, so a field officer sees only their own and admin and
 auditor get 403. This is the narrowest existing capability; who else may read
 distributions is still open (api_contracts.md, Needs a decision / Q6).
 
-Signing (S-03) is not built here; see services/distributions.py, HOOK FOR S-03.
+Signing (S-03): POST /{id}/signing-payload (preview), POST /{id}/sign (password only; the server
+unlocks the officer's key and signs, plan D3; completed -> signed, NO stock movement) and
+GET /{id}/acknowledgments (all versions). Verification lives in api/acknowledgments.py.
 No DELETE route: distributions are cancelled, never removed.
 """
 from typing import Literal
@@ -22,15 +24,20 @@ from app.core.errors import AppError
 from app.core.permissions import require_capability
 from app.db.session import get_db
 from app.models import User
+from app.schemas.acknowledgment import (
+    AcknowledgmentOut, SignedDistributionOut, SignRequest, SigningPayloadOut,
+)
 from app.schemas.distribution import (
     DistributionCancel, DistributionCreate, DistributionOut, DistributionUpdate,
 )
 from app.schemas.pagination import Page
+from app.services import acknowledgments as ack_svc
 from app.services import audit
 from app.services import distributions as svc
 from app.services.pagination import PageParams, paginate
 
 can_distribute = require_capability("sign_distribution")
+can_verify = require_capability("verify_distribution_signature")
 
 router = APIRouter(prefix="/distributions", tags=["distributions"])
 
@@ -111,3 +118,43 @@ def complete(distribution_id: int, db: Session = Depends(get_db), actor: User = 
                  details={"from": "draft", "to": row.status, "beneficiary_id": row.beneficiary_id,
                           "items": _lines(items), "total_quantity": sum(li.quantity for li in items)})
     return svc.to_out(db, row)
+
+
+# ---------------------------------------------------------------- signing (S-03)
+
+@router.post("/{distribution_id}/signing-payload", response_model=SigningPayloadOut)
+def signing_payload(distribution_id: int, db: Session = Depends(get_db), actor: User = Depends(can_distribute)):
+    """Shows what signing would sign right now. Changes nothing, so it is not audited."""
+    row = svc.get_own_or_404(db, actor, distribution_id)
+    version, payload = ack_svc.preview(db, row)
+    return SigningPayloadOut(version=version, payload=payload.decode("utf-8"))
+
+
+@router.post("/{distribution_id}/sign", response_model=SignedDistributionOut)
+def sign(
+    distribution_id: int, body: SignRequest,
+    db: Session = Depends(get_db), actor: User = Depends(can_distribute),
+):
+    try:
+        row, ack = ack_svc.sign_distribution(db, distribution_id, body.password, actor)
+    except AppError as err:
+        # A refused signing of the caller's own distribution is security-relevant (wrong
+        # password, revoked certificate); 404s are not recorded (they would log probes).
+        if err.code in ("INVALID_STATE", "INVALID_CREDENTIALS", "CERTIFICATE_INVALID", "SIGNING_KEY_UNAVAILABLE"):
+            audit.record(db, "distribution_sign", actor_id=actor.id, target=_target(distribution_id),
+                         outcome="failure", details={"code": err.code})
+        raise
+    out = ack_svc.to_out(db, ack)
+    # Ids, version and hashes only: never the password, the signature bytes or any PII.
+    audit.record(db, "distribution_sign", actor_id=actor.id, target=_target(row.id),
+                 details={"from": "completed", "to": row.status, "version": ack.version,
+                          "certificate_serial": out.certificate_serial,
+                          "payload_sha256": ack.payload_sha256})
+    return SignedDistributionOut(distribution_id=row.id, status=row.status, signed_at=row.signed_at,
+                                 acknowledgment=out)
+
+
+@router.get("/{distribution_id}/acknowledgments", response_model=list[AcknowledgmentOut])
+def list_acknowledgments(distribution_id: int, db: Session = Depends(get_db), user: User = Depends(can_verify)):
+    row = svc.get_visible_or_404(db, user, distribution_id)
+    return [ack_svc.to_out(db, a) for a in ack_svc.acknowledgments_of(db, row.id)]

@@ -173,12 +173,17 @@ def test_endpoint_permissions(client, Session_, users, audit_spy, name, caller):
         assert on_hand(Session_, item) == 10
 
 
-def test_no_delete_and_no_sign_route_yet(client, Session_, users):
-    """Distributions are never deleted; signing is ticket S-03."""
+def test_no_delete_route_and_a_draft_cannot_be_signed(client, Session_, users):
+    """Distributions are never deleted; signing (S-03) needs a completed distribution.
+    The signing flow itself is covered in test_sec07_api.py."""
     dis = make_draft(Session_, users, [(make_item(Session_), 1)])
     h = users[F]["headers"]
     assert client.delete(f"/api/distributions/{dis}", headers=h).status_code == 405
-    assert client.post(f"/api/distributions/{dis}/sign", headers=h, json={}).status_code == 404
+    # a body without the password is refused by validation, before anything else happens
+    assert client.post(f"/api/distributions/{dis}/sign", headers=h, json={}).status_code == 422
+    # with a password, a draft is refused (409) and nothing is signed
+    r = client.post(f"/api/distributions/{dis}/sign", headers=h, json={"password": "irrelevant-password"})
+    assert r.status_code == 409
 
 
 # ---------- create ----------

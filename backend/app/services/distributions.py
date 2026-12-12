@@ -38,7 +38,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
-from app.core.permissions import can_sign_distribution, restrict_to_own
+from app.core.permissions import can_access_row, can_sign_distribution, restrict_to_own
 from app.models import Beneficiary, Distribution, DistributionItem, InventoryItem, User
 from app.schemas.distribution import (
     DistributionCancel, DistributionCreate, DistributionLineIn, DistributionOut, DistributionUpdate,
@@ -69,6 +69,15 @@ def get_own_or_404(db: Session, user: User, distribution_id: int, *, lock: bool 
         stmt = stmt.with_for_update()
     row = db.scalar(stmt)
     if row is None or not can_sign_distribution(user, row):
+        raise distribution_not_found()
+    return row
+
+
+def get_visible_or_404(db: Session, user: User, distribution_id: int) -> Distribution:
+    """Read access for anyone who may VERIFY signatures: a field officer only for their own
+    distribution (404 otherwise, D8); admin and auditor for any."""
+    row = db.scalar(select(Distribution).where(Distribution.id == distribution_id))
+    if row is None or not can_access_row(user, "verify_distribution_signature", row, "officer_id"):
         raise distribution_not_found()
     return row
 

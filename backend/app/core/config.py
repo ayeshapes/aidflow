@@ -57,6 +57,9 @@ class Settings(BaseSettings):
     pki_issuer_cert_path: str = "/run/pki/intermediate/ca.crt"
     pki_issuer_key_path: str = "/run/pki/intermediate/ca.key"
     pki_crl_dir: str = "/run/pki/crl"
+    # Officer signing keys (S-03, plan D3): one PKCS#8 file per officer, encrypted under the
+    # officer's own password; mounted read-only. <dir>/<username>/<username>.enc.key
+    officer_key_dir: str = "/run/pki/officers"
     # How long a CRL the backend signs stays valid. nginx (mTLS, I-03) and
     # pki.is_valid both refuse every certificate once the CRL has expired, so it
     # must be refreshed before then: python -m app.pki_admin refresh-crl
