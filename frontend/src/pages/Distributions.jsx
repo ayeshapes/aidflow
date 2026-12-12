@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "../api/client.js";
+import { useAuth } from "../auth/AuthContext.jsx";
+import { hasCapability } from "../auth/permissions.js";
 import ErrorAlert from "../components/ErrorAlert.jsx";
 import Forbidden from "./Forbidden.jsx";
 
@@ -10,12 +12,12 @@ const button = "rounded border border-slate-400 px-3 py-1 disabled:opacity-40";
 const field = "mt-1 w-full rounded border border-slate-300 p-2";
 const label = "block text-sm font-medium text-slate-700";
 
-// Distributions (needs "sign_distribution": field officers, own only). The
-// server lists only the caller's own distributions. A draft can be completed,
-// which takes the items out of stock in one step (409 STOCK_TOO_LOW if there
-// is not enough, and then nothing changes), or cancelled with a reason.
-// Signing the acknowledgment is ticket S-03 and is not on this page yet.
+// Distributions. Field officers ("sign_distribution") create, complete, cancel
+// and sign their own. Admin and auditor read and verify only
+// ("verify_distribution_signature"). The server enforces both.
 export default function Distributions() {
+  const { user } = useAuth();
+  const canSign = hasCapability(user, "sign_distribution");
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState("");
   const [reload, setReload] = useState(0);
@@ -41,13 +43,15 @@ export default function Distributions() {
   useEffect(() => {
     let cancelled = false;
     Promise.all([
-      apiFetch(`/beneficiaries?status=active&page=1&page_size=${PICK_SIZE}`).catch(() => ({ items: [] })),
+      canSign
+        ? apiFetch(`/beneficiaries?status=active&page=1&page_size=${PICK_SIZE}`).catch(() => ({ items: [] }))
+        : { items: [] },
       apiFetch(`/items?status=active&page=1&page_size=${PICK_SIZE}`).catch(() => ({ items: [] })),
     ]).then(([b, i]) => !cancelled && setChoices({ beneficiaries: b.items ?? [], items: i.items ?? [] }));
     return () => {
       cancelled = true;
     };
-  }, [reload]);
+  }, [reload, canSign]);
 
   if (list.error?.status === 403) return <Forbidden />;
 
@@ -64,15 +68,18 @@ export default function Distributions() {
     <div className="space-y-6">
       <h1 className="text-2xl font-bold text-slate-800">Distributions</h1>
       <p className="max-w-3xl text-sm text-slate-600">
-        Create a draft for one of your beneficiaries, then complete it when the goods are handed over. Completing takes
-        the items out of stock; if there is not enough stock nothing is taken.
+        {canSign
+          ? "Create a draft, complete it when the goods are handed over (this takes them out of stock), then sign the acknowledgment."
+          : "Check the signed acknowledgments of distributions. Beneficiaries are shown by number only."}
       </p>
 
-      <CreateForm
-        beneficiaries={choices.beneficiaries}
-        items={choices.items}
-        onCreated={(d) => done(`Distribution #${d.id} saved as a draft.`)}
-      />
+      {canSign && (
+        <CreateForm
+          beneficiaries={choices.beneficiaries}
+          items={choices.items}
+          onCreated={(d) => done(`Distribution #${d.id} saved as a draft.`)}
+        />
+      )}
 
       {notice && (
         <p role="status" className="max-w-3xl rounded border border-green-300 bg-green-50 p-3 text-green-900">
@@ -136,12 +143,18 @@ export default function Distributions() {
                       </ul>
                     </td>
                     <td className="p-2">
-                      {d.status}
+                      {d.status === "signed" ? (
+                        <span className="rounded bg-green-100 px-2 py-0.5 font-medium text-green-900">signed</span>
+                      ) : (
+                        d.status
+                      )}
                       {d.cancel_reason ? ` (${d.cancel_reason})` : ""}
                     </td>
                     <td className="p-2">{new Date(d.created_at).toLocaleString()}</td>
                     <td className="p-2">
-                      {d.status === "draft" && <DraftActions distribution={d} onDone={done} />}
+                      {canSign && d.status === "draft" && <DraftActions distribution={d} onDone={done} />}
+                      {canSign && d.status === "completed" && <SignAction id={d.id} onDone={done} />}
+                      {d.status === "signed" && <Signatures id={d.id} />}
                     </td>
                   </tr>
                 ))}
@@ -239,6 +252,145 @@ function DraftActions({ distribution, onDone }) {
             Back
           </button>
         </form>
+      )}
+      <ErrorAlert error={error} />
+    </div>
+  );
+}
+
+// The password unlocks the officer's signing key on the server. It is kept only
+// in this form's state and cleared after every attempt.
+function SignAction({ id, onDone }) {
+  const [open, setOpen] = useState(false);
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState(null);
+  const [pending, setPending] = useState(false);
+
+  async function submit(event) {
+    event.preventDefault();
+    setError(null);
+    setPending(true);
+    try {
+      await apiFetch(`/distributions/${id}/sign`, { method: "POST", body: { password } });
+      setPassword("");
+      onDone(`Distribution #${id} signed.`);
+    } catch (err) {
+      setPassword("");
+      setError(err);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  if (!open) {
+    return (
+      <button className={button} onClick={() => setOpen(true)} aria-label={`Sign distribution ${id}`}>
+        Sign
+      </button>
+    );
+  }
+  return (
+    <form onSubmit={submit} className="flex flex-wrap items-end gap-2" aria-label={`Sign distribution ${id} form`}>
+      <div>
+        <label htmlFor={`sign-password-${id}`} className={label}>
+          Your login password
+        </label>
+        <input id={`sign-password-${id}`} type="password" autoComplete="current-password" required maxLength={128}
+          value={password} onChange={(e) => setPassword(e.target.value)} className={field} />
+      </div>
+      <button type="submit" className={button} disabled={pending}>
+        {pending ? "Signing..." : `Sign #${id}`}
+      </button>
+      <button type="button" className={button} onClick={() => { setOpen(false); setPassword(""); setError(null); }}>
+        Back
+      </button>
+      <ErrorAlert error={error} />
+    </form>
+  );
+}
+
+// Acknowledgment history of a signed distribution, each version verifiable.
+function Signatures({ id }) {
+  const [state, setState] = useState(null); // null | {loading} | {rows} | {error}
+
+  async function show() {
+    setState({ loading: true });
+    try {
+      setState({ rows: await apiFetch(`/distributions/${id}/acknowledgments`) });
+    } catch (error) {
+      setState({ error });
+    }
+  }
+
+  if (!state) {
+    return (
+      <button className={button} onClick={show} aria-label={`Show signatures of distribution ${id}`}>
+        Signatures
+      </button>
+    );
+  }
+  return (
+    <div className="space-y-3">
+      {state.loading && <p>Loading signatures...</p>}
+      <ErrorAlert error={state.error} />
+      {state.rows?.map((ack) => <Acknowledgment key={ack.id} ack={ack} />)}
+      <button className={button} onClick={() => setState(null)}>
+        Hide
+      </button>
+    </div>
+  );
+}
+
+// One plain sentence per check: [passed, text when passed, text when failed].
+function checks(r) {
+  return [
+    [r.signature_valid, "Signature matches the record", "Signature does not match the record"],
+    [r.payload_hash_match, "Record is unchanged since signing", "Record has changed since signing"],
+    [r.certificate_status === "valid", "Officer certificate is valid", `Officer certificate is ${r.certificate_status}`],
+    [r.previous_version_linked, "Version history is intact", "Version history is broken"],
+  ];
+}
+
+function Acknowledgment({ ack }) {
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState(null);
+  const [pending, setPending] = useState(false);
+
+  async function verify() {
+    setError(null);
+    setResult(null);
+    setPending(true);
+    try {
+      setResult(await apiFetch(`/acknowledgments/${ack.id}/verify`, { method: "POST" }));
+    } catch (err) {
+      setError(err);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <div className="space-y-1">
+      <p>
+        Version {ack.version}, signed {new Date(ack.signed_at).toLocaleString()}
+      </p>
+      <p className="break-all text-xs text-slate-500">Certificate {ack.certificate_serial}</p>
+      <button className={button} onClick={verify} disabled={pending} aria-label={`Verify version ${ack.version}`}>
+        Verify
+      </button>
+      {result && (
+        <div role="status">
+          <p className="font-semibold">
+            {checks(result).every(([ok]) => ok) ? "All checks passed" : "Verification failed"}
+          </p>
+          <ul>
+            {checks(result).map(([ok, good, bad]) => (
+              <li key={good} className={ok ? "text-green-800" : "text-red-800"}>
+                {ok ? good : bad}
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       <ErrorAlert error={error} />
     </div>

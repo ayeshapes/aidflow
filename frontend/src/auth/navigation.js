@@ -51,8 +51,8 @@ export const NAV_ITEMS = Object.freeze([
     to: "/distributions",
     label: "Distributions",
     title: "Distributions",
-    description: "Give goods to your beneficiaries: save a draft, then complete it to take the items out of stock.",
-    capability: "sign_distribution",
+    description: "Record goods given to beneficiaries, sign acknowledgments and verify signatures.",
+    capability: "verify_distribution_signature",
   },
 ]);
 

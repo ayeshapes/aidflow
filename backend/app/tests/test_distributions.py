@@ -166,7 +166,8 @@ def test_endpoint_permissions(client, Session_, users, audit_spy, name, caller):
     if body:
         kwargs["json"] = body(item, ben)
     r = client.request(method, path(dis), **kwargs)
-    expected = 401 if caller == "anonymous" else ok_status if caller in DISTRIBUTE else 403
+    readers = ("admin", "auditor") if name in ("list", "get") else ()  # P1-06: read-only roles
+    expected = 401 if caller == "anonymous" else ok_status if caller in DISTRIBUTE or caller in readers else 403
     assert r.status_code == expected, r.text
     assert len(audit_spy) == (1 if expected == ok_status and audited else 0)
     if expected in (401, 403):  # nothing moved

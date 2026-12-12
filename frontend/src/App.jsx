@@ -41,7 +41,7 @@ export default function App() {
           <Route element={<ProtectedRoute capability="view_beneficiary" />}>
             <Route path="beneficiaries" element={<Beneficiaries />} />
           </Route>
-          <Route element={<ProtectedRoute capability="sign_distribution" />}>
+          <Route element={<ProtectedRoute capability="verify_distribution_signature" />}>
             <Route path="distributions" element={<Distributions />} />
           </Route>
 

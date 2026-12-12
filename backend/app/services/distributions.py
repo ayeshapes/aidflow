@@ -102,7 +102,7 @@ def to_out(db: Session, row: Distribution) -> DistributionOut:
 
 def distributions_query(user: User, beneficiary_id: int | None = None, status: str | None = None):
     """Own rows only for a field officer; nothing for a role without the capability."""
-    stmt = restrict_to_own(select(Distribution), user, CAPABILITY, Distribution.officer_id)
+    stmt = restrict_to_own(select(Distribution), user, "verify_distribution_signature", Distribution.officer_id)
     if beneficiary_id is not None:
         stmt = stmt.where(Distribution.beneficiary_id == beneficiary_id)
     if status is not None:

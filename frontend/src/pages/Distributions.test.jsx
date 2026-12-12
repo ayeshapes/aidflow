@@ -168,11 +168,66 @@ describe("distributions page", () => {
 });
 
 describe("distributions route guard", () => {
-  it.each(["admin", "warehouse", "auditor"])("%s opening /distributions gets the 403 page and no API call", async (role) => {
+  it.each(["warehouse"])("%s opening /distributions gets the 403 page and no API call", async (role) => {
     signedInAs(USERS[role], routes());
     renderApp("/distributions");
     expect(await screen.findByRole("heading", { name: /403|not allowed|forbidden/i })).toBeTruthy();
     expect(callsTo("GET /api/distributions")).toHaveLength(0);
     expect(screen.queryByRole("link", { name: "Distributions" })).toBeNull();
+  });
+});
+
+describe("signing and verifying", () => {
+  const SIGNED = { ...DRAFT, status: "signed" };
+  const ACK = { id: 3, version: 1, signed_at: "2026-12-12T18:00:00Z", certificate_serial: "abc123" };
+  const good = { signature_valid: true, payload_hash_match: true, certificate_status: "valid", previous_version_linked: true };
+  const acks = (result) => ({
+    "GET /api/distributions/5/acknowledgments": () => json(200, [ACK]),
+    "POST /api/acknowledgments/3/verify": () => json(200, result),
+  });
+
+  it("signs a completed distribution with only the password", async () => {
+    const user = userEvent.setup();
+    await open([{ ...DRAFT, status: "completed" }], { "POST /api/distributions/5/sign": () => json(200, {}) });
+    await user.click(screen.getByRole("button", { name: "Sign distribution 5" }));
+    await user.type(screen.getByLabelText("Your login password"), "synthetic-pass-123");
+    await user.click(screen.getByRole("button", { name: "Sign #5" }));
+    await screen.findByText("Distribution #5 signed.");
+    const [, options] = callsTo("POST /api/distributions/5/sign")[0];
+    expect(JSON.parse(options.body)).toEqual({ password: "synthetic-pass-123" });
+  });
+
+  it("shows a wrong password error and clears the field", async () => {
+    const user = userEvent.setup();
+    await open([{ ...DRAFT, status: "completed" }], {
+      "POST /api/distributions/5/sign": () => apiError(403, "INVALID_CREDENTIALS", "Wrong password"),
+    });
+    await user.click(screen.getByRole("button", { name: "Sign distribution 5" }));
+    await user.type(screen.getByLabelText("Your login password"), "wrong-pass-1234");
+    await user.click(screen.getByRole("button", { name: "Sign #5" }));
+    await screen.findByText(/Wrong password/);
+    expect(screen.getByLabelText("Your login password").value).toBe("");
+  });
+
+  it.each(["admin", "auditor"])("%s can verify but sees no create or sign controls or names", async (role) => {
+    const user = userEvent.setup();
+    signedInAs(USERS[role], routes([SIGNED, { ...DRAFT, id: 6, status: "completed" }], acks(good)));
+    renderApp("/distributions");
+    await user.click(await screen.findByRole("button", { name: "Show signatures of distribution 5" }));
+    await user.click(await screen.findByRole("button", { name: "Verify version 1" }));
+    await screen.findByText("All checks passed");
+    expect(screen.queryByRole("heading", { name: "New distribution" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Sign distribution 6" })).toBeNull();
+    expect(callsTo("GET /api/beneficiaries")).toHaveLength(0);
+  });
+
+  it("explains a tampered record and a revoked certificate", async () => {
+    const user = userEvent.setup();
+    await open([SIGNED], acks({ ...good, signature_valid: false, payload_hash_match: false, certificate_status: "revoked" }));
+    await user.click(screen.getByRole("button", { name: "Show signatures of distribution 5" }));
+    await user.click(await screen.findByRole("button", { name: "Verify version 1" }));
+    await screen.findByText("Verification failed");
+    expect(screen.getByText("Record has changed since signing")).toBeTruthy();
+    expect(screen.getByText("Officer certificate is revoked")).toBeTruthy();
   });
 });

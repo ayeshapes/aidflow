@@ -248,8 +248,8 @@ DISTRIBUTION_NOT_FOUND**; someone else's beneficiary is **404 BENEFICIARY_NOT_FO
 | Method | Path | Capability | Request | Response | Errors | Audit action |
 |---|---|---|---|---|---|---|
 | POST | /distributions | sign_distribution | `{beneficiary_id, items: [{item_id, quantity}]}` (1-50 lines, each `item_id` once, `quantity` a strict integer > 0) | 201 `Distribution` (draft, `officer_id` = caller); no stock moves | 404 BENEFICIARY_NOT_FOUND (not own / missing), 404 ITEM_NOT_FOUND, 409 INVALID_STATE (inactive beneficiary or item), 409 STOCK_TOO_LOW (a line is more than is on hand now; advisory, a draft reserves nothing), 422 | distribution_create (details: `beneficiary_id`, `items`) |
-| GET | /distributions | sign_distribution | query `beneficiary_id`, `status` | 200 `Page[Distribution]`, own only, newest first | 422 | — |
-| GET | /distributions/{id} | sign_distribution | — | 200 `Distribution` | 404 | — |
+| GET | /distributions | verify_distribution_signature | query `beneficiary_id`, `status` | 200 `Page[Distribution]`, field: own only; admin and auditor: all; newest first | 422 | — |
+| GET | /distributions/{id} | verify_distribution_signature | — | 200 `Distribution` | 404 | — |
 | PATCH | /distributions/{id} | sign_distribution | `{items}` (replaces every line) | 200 `Distribution` | 404, 409 INVALID_STATE (not draft, inactive beneficiary or item), 409 STOCK_TOO_LOW, 422 | distribution_update (details: `items`) |
 | POST | /distributions/{id}/cancel | sign_distribution | `{reason}` (1-255 characters, stored in `cancel_reason`) | 200 `Distribution` (cancelled) | 404, 409 INVALID_STATE (not draft), 422 | distribution_cancel (details: `from`, `to`; the free-text reason is **not** copied into the audit log) |
 | POST | /distributions/{id}/complete | sign_distribution | — (no body) | 200 `Distribution` (completed, `completed_at` set); one OUT movement per line (D6) | 404, 409 INVALID_STATE (not draft, inactive beneficiary or item), **409 STOCK_TOO_LOW (nothing moves, status stays draft)** | distribution_complete (details: `from`, `to`, `beneficiary_id`, `items`, `total_quantity`); a 409 writes `outcome=failure` with `{code}` |
@@ -262,9 +262,7 @@ Payload (canonical JSON, sorted keys, no spaces): `{beneficiary_id, distribution
 `Distribution` = `{id, beneficiary_id, officer_id, status, items: [{item_id, quantity}], created_at, completed_at, signed_at, cancelled_at, cancel_reason}`
 (never beneficiary PII; `items` sorted by `item_id`). Status: `draft` → `completed` → `signed`, or `draft` → `cancelled`.
 A completed distribution cannot be cancelled; undoing it is a correction (D13, S-03).
-Reads are guarded by `sign_distribution` for now, so only the creating field officer can
-list or read a distribution; admin and auditor get 403. Whether they should read
-distributions too is still open: see [Needs a decision](#needs-a-decision) (Q6).
+Reads need `verify_distribution_signature` (P1-06, decided 2026-12-12): admin and auditor read all, a field officer only their own.
 
 ## Acknowledgments
 
@@ -347,8 +345,6 @@ permissions.js and test_permissions.py together) and is out of scope here.
 
 | Method | Path | Request → Response | Audit action | Why nothing fits | Options (recommended first) | Decide with |
 |---|---|---|---|---|---|---|
-| GET | /distributions | query `beneficiary_id`, `officer_id`, `status` → 200 `Page[Distribution]` | — | No "view distributions" capability. **Built in S-02 with `sign_distribution` only (field officer, own rows), the narrowest fit; admin and auditor get 403 until this row is decided.** | `view_beneficiary` (admin, field own via beneficiary assignment, auditor; already in OWN_ONLY); `verify_distribution_signature` (field not own-only, so field would see all) | Distributions stream owner, Ayesha |
-| GET | /distributions/{id} | → 200 `Distribution`; 404 | — | as above (built the same way in S-02) | as above | as above |
 | PATCH | /beneficiaries/{id} | any of the register fields → 200 `Beneficiary` (redacted) | beneficiary_update | `register_beneficiary` covers creation only and is not own-only | `register_beneficiary` plus `can_view_beneficiary` check in the endpoint; `assign_beneficiary` (admin only) | Beneficiaries stream owner, Ayesha |
 | POST | /beneficiaries/{id}/deactivate | `{reason}` → 200 `Beneficiary` | beneficiary_deactivate | No capability for beneficiary lifecycle | `assign_beneficiary` (admin); `register_beneficiary` | Beneficiaries stream owner |
 | POST | /certificates | `{user_id, public_key_pem or csr_pem, validity_days}` → 201 `Certificate` | certificate_issue | Only viewing and revoking are named | `manage_users` (admin; issuing a user credential); `revoke_certificates` (admin) | PKI stream owner, Ayesha |

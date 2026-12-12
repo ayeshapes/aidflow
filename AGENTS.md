@@ -99,7 +99,7 @@ frontend/src/auth/             AuthContext, ProtectedRoute, permissions.js (mirr
 frontend/src/components/       Layout.jsx, ErrorAlert.jsx
 frontend/src/pages/            Login, Home, Dashboard, Users, Donations, Suppliers, Purchases, Inventory,
                                Beneficiaries, Distributions, Health, Forbidden, NotFound
-                               (NOT built: Audit, Certificates, Backups, signing UI)
+                               (NOT built: Audit, Certificates, Backups)
 frontend/src/test-utils.jsx    mockApi, json, apiError, page helpers for page tests
 nginx/                         aidflow.conf, snippets/ (TLS 1.2/1.3, security headers)
 scripts/                       dev.sh, dev_self_signed_cert.sh, generate_certificates.sh (CA),
@@ -141,8 +141,8 @@ expected matrix is in backend/app/tests/test_permissions.py. Change all three to
 | revoke_certificates, manage_backups | admin |
 
 The observed matrix (68 role/capability checks, 0 mismatches) is printed at the end of the
-pytest run. Distribution READS (GET /distributions, /{id}) currently use `sign_distribution`,
-so only the field officer can read them (open item, plan P1-06).
+pytest run. Distribution READS (GET /distributions, /{id}) use `verify_distribution_signature`
+(plan P1-06): admin and auditor see all, a field officer only their own.
 
 Beneficiary PII visibility (BENEFICIARY_PII): admin masked, field full (own people),
 auditor none. Helpers: OWN_ONLY, is_own_only (permissions.py). Unknown role = no access.
@@ -211,12 +211,12 @@ on the host). The permission sweep report in documentation/evidence/ is from 202
 | JWT login/logout, bcrypt, user management, token denylist | Done |
 | Permission matrix, SEC-01/02/03/11, lockout, permission sweep | Done and tested (pytest: 68 matrix checks, 0 mismatches) |
 | Frontend shell: login, route guards, Users page, Dashboard | Done; plus Donations, Suppliers, Purchases, Inventory, Beneficiaries, Distributions pages |
-| nginx HTTPS | Done; CA-issued certificate via generate_certificates.sh; client_max_body_size 6m on /api/. SEC-10 live run pending (rerun check_tls.sh with host 127.0.0.1) |
+| nginx HTTPS | Done; CA-issued certificate via generate_certificates.sh; client_max_body_size 6m on /api/. SEC-10 live run done 2026-12-12 (14 passed, 1 not verifiable) |
 | Schema doc, API contracts, models, migrations 0001 to 0004 | Done (D1-D16 unconfirmed) |
 | Donations, procurement, inventory, receipts | Core backend + pages built and tested. MISSING: deactivate routes for donors/suppliers/items; receipt list/get routes and verification columns; endpoints for `donation_receipt` and `adjustment_damage` stock reasons; `purchases.donation_id` (migration 0005) |
 | Seed script (app.seed), sha256_file helper | Done |
 | Beneficiaries, AES-GCM field encryption | Built and tested: services/crypto.py, register/list/get/assign API, Beneficiaries page. MISSING: PATCH and deactivate (wait for Q6) |
-| Distributions, RSA signatures | Distributions built and tested (S-02). **Signing built and tested in-process 2026-12-12 (S-03, Phase 2 P2-01 to P2-05, P2-07):** `POST /distributions/{id}/signing-payload`, `POST /distributions/{id}/sign` (body `{password}`; server-held officer key encrypted under the officer's login password, `services/officer_keys.py`, `python -m app.officer_keys protect`), `GET /distributions/{id}/acknowledgments`, `POST /acknowledgments/{id}/verify`; completed -> signed, no stock movement; API-level SEC-07 in `tests/test_sec07_api.py`; details in `documentation/signing.md` (D7 revised: key custody server-side). Not yet run on the live stack (needs the officer setup steps in signing.md). MISSING: corrections (P2-06), signing UI (Phase 3) |
+| Distributions, RSA signatures | Distributions built and tested (S-02). **Signing built and tested in-process 2026-12-12 (S-03, Phase 2 P2-01 to P2-05, P2-07):** `POST /distributions/{id}/signing-payload`, `POST /distributions/{id}/sign` (body `{password}`; server-held officer key encrypted under the officer's login password, `services/officer_keys.py`, `python -m app.officer_keys protect`), `GET /distributions/{id}/acknowledgments`, `POST /acknowledgments/{id}/verify`; completed -> signed, no stock movement; API-level SEC-07 in `tests/test_sec07_api.py`; details in `documentation/signing.md` (D7 revised: key custody server-side). SEC-07 run on the live stack 2026-12-12 with officer field1 (documentation/evidence/SEC-07/live_*). Signing UI on the Distributions page (sign, history, verify; read-only for admin and auditor) tested with mocks; browser walk-through pending. MISSING: corrections (P2-06), second officer, live revocation check |
 | CA, certificates, CRL, mTLS | CA script, pki.is_valid, certificate list/get/revoke + CRL built and tested (documentation/pki.md); CA created on the dev laptop 2026-12-12. The intermediate CRL's nextUpdate is 2027-01-11 (30-day CRL): regenerate if the demo is later. Issue endpoint and cert-login wait for Q6/Q2; mTLS is I-03. MISSING: Certificates page |
 | Real audit log and hash chain | Built and tested: audit.record writes chained rows under a PostgreSQL advisory lock; GET /audit-logs, POST /audit-logs/verify, python -m app.verify_audit; documentation/audit_chain.md. SEC-08 passed on local PostgreSQL; live-stack run pending. MISSING: Audit page; audit-coverage test |
 | Backups and timed restore | Scripts built and tested (W-04): backup.sh and restore.sh; the script tests pass on Windows Git Bash (mocked docker). MISSING: backup API, Backups page, `postgresql-client` in backend/Dockerfile for in-app pg_dump/pg_restore, timed SEC-12 restore, off-laptop copy of BACKUP_KEY |
@@ -228,8 +228,8 @@ on the host). The permission sweep report in documentation/evidence/ is from 202
 
 SEC evidence: SEC-01, 02, 03, 11 PASSED (pytest, in-process, rerun inside Docker 2026-12-12);
 SEC-04, SEC-05, SEC-06, SEC-07 pass at app level (in-process), live-stack runs pending;
-SEC-07 API run waits on S-03; SEC-08 passed on local PostgreSQL 16, live-stack run pending;
-SEC-10 dry run passed on a throwaway stack, live run of check_tls.sh pending; SEC-12 NOT YET RUN;
+SEC-07 live-stack run passed 2026-12-12; SEC-08 passed on local PostgreSQL 16, live-stack run pending;
+SEC-10 live run 2026-12-12: 14 passed, 1 not verifiable (3DES); SEC-12 NOT YET RUN;
 SEC-09 undefined in the repository.
 
 ## 8. Planned data model (owners agree details in the schema workshop)
@@ -255,8 +255,8 @@ purchases.donation_id (0005).
   ciphertext + tag); the optional `context` (table.column) is bound as AAD so ciphertext
   cannot be moved between fields.
 - Signing: RSA-PSS (SHA-256) with the officer's certificate key; acknowledgment is a
-  canonical JSON payload; corrections create a new version, never an overwrite. Where the
-  private key lives is open (see section 7, Distributions row).
+  canonical JSON payload; corrections create a new version, never an overwrite. The private key is
+  server-held, encrypted under the officer's login password (documentation/signing.md).
 - Audit chain: entry_hash = SHA-256(prev_hash + canonical entry); appended under a lock.
 - Secrets: BACKUP_KEY and FIELD_ENCRYPTION_KEY exist only in .env. Keep a copy outside the
   laptop (password manager or USB): without BACKUP_KEY no backup opens, without

@@ -5,10 +5,8 @@ Completing a distribution writes one OUT stock movement per line through
 services/stock.apply_movement and changes status draft -> completed in one
 transaction; over-distribution is 409 STOCK_TOO_LOW and leaves stock unchanged.
 
-Reads: GET /distributions and GET /distributions/{id} are guarded by
-sign_distribution too, so a field officer sees only their own and admin and
-auditor get 403. This is the narrowest existing capability; who else may read
-distributions is still open (api_contracts.md, Needs a decision / Q6).
+Reads: GET /distributions and GET /distributions/{id} need verify_distribution_signature (P1-06): a field
+officer sees only their own; admin and auditor see all. The body holds no PII.
 
 Signing (S-03): POST /{id}/signing-payload (preview), POST /{id}/sign (password only; the server
 unlocks the officer's key and signs, plan D3; completed -> signed, NO stock movement) and
@@ -66,7 +64,7 @@ def list_distributions(
     beneficiary_id: int | None = Query(None, ge=1),
     status: Literal["draft", "completed", "signed", "cancelled"] | None = Query(None),
     db: Session = Depends(get_db),
-    user: User = Depends(can_distribute),
+    user: User = Depends(can_verify),
 ):
     result = paginate(db, svc.distributions_query(user, beneficiary_id, status), params.page, params.page_size)
     result["items"] = [svc.to_out(db, row) for row in result["items"]]
@@ -74,8 +72,8 @@ def list_distributions(
 
 
 @router.get("/{distribution_id}", response_model=DistributionOut)
-def get_one(distribution_id: int, db: Session = Depends(get_db), user: User = Depends(can_distribute)):
-    return svc.to_out(db, svc.get_own_or_404(db, user, distribution_id))
+def get_one(distribution_id: int, db: Session = Depends(get_db), user: User = Depends(can_verify)):
+    return svc.to_out(db, svc.get_visible_or_404(db, user, distribution_id))
 
 
 @router.patch("/{distribution_id}", response_model=DistributionOut)
