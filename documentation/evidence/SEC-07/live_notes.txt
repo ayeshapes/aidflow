@@ -1,0 +1,1 @@
+Live SEC-07, 2026-12-12: signed, verified (live_01), ran UPDATE distribution_items SET quantity = quantity + 5 in psql, verified again (live_02).
