@@ -62,9 +62,9 @@ No ALPN negotiated
 SSL-Session:
     Protocol  : TLSv1.2
     Cipher    : ECDHE-ECDSA-AES256-GCM-SHA384
-    Session-ID: DF7B3E26E2B4E910DBF0A0979BCD81BCF0758C6936A63997402B8C4B3ACCA3F4
+    Session-ID: [redacted]
     Session-ID-ctx: 
-    Master-Key: 5BC10D3CE819C0D519F4A0089EEC3CD7C1D49CF2619124EC5C991CBF478DE933AA6C1A8F48E08AEC7A195D8C5BF7F01F
+    Master-Key: [redacted]
     PSK identity: None
     PSK identity hint: None
     SRP username: None

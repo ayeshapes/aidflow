@@ -98,16 +98,16 @@ Post-Handshake New Session Ticket arrived:
 SSL-Session:
     Protocol  : TLSv1.3
     Cipher    : TLS_AES_256_GCM_SHA384
-    Session-ID: 70BD3AA227E587490CCD8FD1748151812A416BFA249DA5585537D6A839C8FFBB
+    Session-ID: [redacted]
     Session-ID-ctx: 
-    Resumption PSK: DDAB2AF60F3A0444650012974EBF66F56CDDE876A7DC5888A8B6278DEA83881325B922B2A56A23F0B83ADE8714BDDE61
+    Resumption PSK: [redacted]
     PSK identity: None
     PSK identity hint: None
     SRP username: None
     TLS session ticket lifetime hint: 86400 (seconds)
     TLS session ticket:
-    0000 - 5a da e9 45 a6 b9 34 fe-2e 81 6e 0d 92 1e 1c d7   Z..E..4...n.....
-    0010 - 60 9c 04 8c 97 46 9d 0d-77 55 33 fd 3e 9d 5b 47   `....F..wU3.>.[G
+    0000 - [redacted]
+    0010 - [redacted]
 
     Start Time: 1797085251
     Timeout   : 7200 (sec)
@@ -121,16 +121,16 @@ Post-Handshake New Session Ticket arrived:
 SSL-Session:
     Protocol  : TLSv1.3
     Cipher    : TLS_AES_256_GCM_SHA384
-    Session-ID: 8CA3FAD528C4A5795094CC763BD986881A29D46D76A3AFC4311E1EBD6AA44559
+    Session-ID: [redacted]
     Session-ID-ctx: 
-    Resumption PSK: 858C7C92B254C1CFF227D5508042115C48B87B3873A3DC1D7CC27820DDADCBCA8F45DBDDB5055D819B4D0B87F953C7E7
+    Resumption PSK: [redacted]
     PSK identity: None
     PSK identity hint: None
     SRP username: None
     TLS session ticket lifetime hint: 86400 (seconds)
     TLS session ticket:
-    0000 - 21 f0 bd 9c bf 52 a0 ff-9b 92 8f 7c 9b 0d d8 6e   !....R.....|...n
-    0010 - 8e de b1 b4 d6 07 0f 5d-e1 54 43 1c fe 27 80 b3   .......].TC..'..
+    0000 - [redacted]
+    0010 - [redacted]
 
     Start Time: 1797085251
     Timeout   : 7200 (sec)
