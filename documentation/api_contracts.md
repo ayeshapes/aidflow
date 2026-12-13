@@ -75,7 +75,7 @@ Built (backend/app/api/donors.py). Missing donor ids give **404 DONOR_NOT_FOUND*
 | POST | /donors/{id}/deactivate | edit_donations | `{reason}` | 200 `Donor` | 404, 409 INVALID_STATE | donor_deactivate |
 
 `Donor` = `{id, donor_type, display_name, email, phone, status, created_at, updated_at}`.
-`POST /donors/{id}/deactivate` is **not built yet** (not in the donors/donations task).
+`POST /donors/{id}/deactivate` (built, P1-04): body `{reason}` (1 to 255 characters, trimmed, no other fields). Sets `status` to `inactive`; the reason is written to the `donor_deactivate` audit entry only. 404 DONOR_NOT_FOUND, 409 INVALID_STATE if already inactive. An inactive donor cannot be edited or receive donations. No reactivate route.
 
 ## Donations
 
@@ -98,7 +98,7 @@ ids give **404 DONATION_NOT_FOUND**.
 
 ## Suppliers
 
-Built (backend/app/api/suppliers.py), except `/deactivate`. Missing supplier ids give
+Built (backend/app/api/suppliers.py). Missing supplier ids give
 **404 SUPPLIER_NOT_FOUND**.
 
 | Method | Path | Capability | Request | Response | Errors | Audit action |
@@ -110,7 +110,7 @@ Built (backend/app/api/suppliers.py), except `/deactivate`. Missing supplier ids
 | POST | /suppliers/{id}/deactivate | manage_procurement | `{reason}` | 200 `Supplier` | 404, 409 INVALID_STATE | supplier_deactivate |
 
 `Supplier` = `{id, name, contact_name, contact_phone, address, status, created_by, created_at, updated_at}`.
-`POST /suppliers/{id}/deactivate` is **not built yet** (not in the suppliers/items/purchases task).
+`POST /suppliers/{id}/deactivate` (built, P1-04): body `{reason}` as for donors; audit `supplier_deactivate`; 404 SUPPLIER_NOT_FOUND, 409 INVALID_STATE if already inactive. An inactive supplier cannot be edited or receive new purchases.
 
 ## Purchases
 
@@ -150,7 +150,7 @@ is no `donation_id` on purchases: the model has no such column, so a body that s
 
 ## Items
 
-Built (backend/app/api/items.py), except `/deactivate`. Capability for writes:
+Built (backend/app/api/items.py). Capability for writes:
 **manage_procurement** (decision by Muhammad Saad Ansari, 2026-12-05). Missing item ids
 give **404 ITEM_NOT_FOUND**. `quantity_on_hand` is never accepted by these endpoints
 (422); new items start at 0 and only `services/stock.apply_movement` changes it (D1).
@@ -164,7 +164,7 @@ give **404 ITEM_NOT_FOUND**. `quantity_on_hand` is never accepted by these endpo
 | POST | /items/{id}/deactivate | manage_procurement | `{reason}` | 200 `Item` | 404, 409 INVALID_STATE | item_deactivate |
 
 `Item` = `{id, sku, name, unit, quantity_on_hand, reorder_level, status, created_at, updated_at}`.
-`POST /items/{id}/deactivate` is **not built yet** (not in this task).
+`POST /items/{id}/deactivate` (built, P1-04): body `{reason}` as for donors; audit `item_deactivate`; 404 ITEM_NOT_FOUND, 409 INVALID_STATE if already inactive. Stock on hand is not changed. An inactive item cannot be edited, purchased, distributed or adjusted.
 
 ## Stock movements
 

@@ -2,7 +2,7 @@
 manage_procurement (decision by Muhammad Saad Ansari, 2026-12-05).
 
 quantity_on_hand is never set here (only services/stock.apply_movement may).
-No DELETE route. (POST /{id}/deactivate is documented but not part of this task.)
+No DELETE route: POST /{id}/deactivate switches an item off.
 """
 from typing import Literal
 
@@ -13,6 +13,7 @@ from app.core.permissions import require_capability
 from app.db.session import get_db
 from app.models import User
 from app.schemas.item import ItemCreate, ItemOut, ItemUpdate
+from app.schemas.lifecycle import DeactivateRequest
 from app.schemas.pagination import Page
 from app.services import audit
 from app.services import items as svc
@@ -57,4 +58,15 @@ def update(
     item, fields = svc.update_item(db, item_id, body)
     audit.record(db, "item_update", actor_id=actor.id, target=f"item:{item.id}",
                  details={"fields": fields})
+    return item
+
+
+@router.post("/{item_id}/deactivate", response_model=ItemOut)
+def deactivate(
+    item_id: int, body: DeactivateRequest,
+    db: Session = Depends(get_db), actor: User = Depends(can_manage),
+):
+    item = svc.deactivate_item(db, item_id)
+    audit.record(db, "item_deactivate", actor_id=actor.id, target=f"item:{item.id}",
+                 details={"reason": body.reason})
     return item

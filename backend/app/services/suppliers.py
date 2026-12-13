@@ -73,6 +73,17 @@ def update_supplier(db: Session, supplier_id: int, data: SupplierUpdate) -> tupl
     return supplier, sorted(changes)
 
 
+def deactivate_supplier(db: Session, supplier_id: int) -> Supplier:
+    """active -> inactive. An inactive supplier cannot be edited or receive new purchases."""
+    supplier = get_supplier_or_404(db, supplier_id, lock=True)
+    if supplier.status != "active":
+        raise AppError(409, "INVALID_STATE", "The supplier is already inactive")
+    supplier.status = "inactive"
+    db.commit()
+    db.refresh(supplier)
+    return supplier
+
+
 def suppliers_query(status: str | None = None, q: str | None = None):
     stmt = select(Supplier)
     if status is not None:
