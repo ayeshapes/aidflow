@@ -31,7 +31,9 @@ services:
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --proxy-headers --forwarded-allow-ips=*
     # The backend only receives the variables it needs (not the DB admin password).
     environment:
-      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in .env}
+      # P1-07: with APP_DATABASE_URL set, the app connects as the restricted role aidflow_app and
+      # never holds the owner's password. Migrations run as the owner: ./scripts/dev.sh migrate
+      DATABASE_URL: ${APP_DATABASE_URL:-${DATABASE_URL:?set DATABASE_URL in .env}}
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
       JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
       ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-30}

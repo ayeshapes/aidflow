@@ -115,3 +115,12 @@ tampering before the range is only found by a full run (the default).
 | A3 | Where is the head hash kept outside the database, and how often (for limitation 1)? | Not automated. Suggestion: save `verify_audit` output into the evidence folder with every SEC run and into each backup manifest (W-04). |
 | A4 | The plan mentions a `sequence` column. The table from migration 0003 has none; `id` is the chain order. | No migration. `id` order is used. |
 | A5 | D5 and D9 are still "default, confirm" in api_contracts.md. | Built exactly as written there. |
+
+## Database role (P1-07)
+
+With `APP_DATABASE_URL` set in `.env`, the app connects as `aidflow_app`, which cannot UPDATE, DELETE or
+TRUNCATE `audit_logs` or `stock_movements`. Set up or update with `./scripts/dev.sh migrate` (runs
+migrations as the owner, then gives the role its password). Switch back by removing that line and running
+`docker compose up -d backend`. The database owner can still change rows (SEC-07 and SEC-08 tamper tests
+use it), which is what the hash chain and signatures are there to detect. The role has CREATEDB so the
+Backups page can test-restore into a scratch database.

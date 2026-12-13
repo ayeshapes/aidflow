@@ -219,8 +219,8 @@ on the host). The permission sweep report in documentation/evidence/ is from 202
 | Distributions, RSA signatures | Distributions built and tested (S-02). **Signing built and tested in-process 2026-12-12 (S-03, Phase 2 P2-01 to P2-05, P2-07):** `POST /distributions/{id}/signing-payload`, `POST /distributions/{id}/sign` (body `{password}`; server-held officer key encrypted under the officer's login password, `services/officer_keys.py`, `python -m app.officer_keys protect`), `GET /distributions/{id}/acknowledgments`, `POST /acknowledgments/{id}/verify`; completed -> signed, no stock movement; API-level SEC-07 in `tests/test_sec07_api.py`; details in `documentation/signing.md` (D7 revised: key custody server-side). SEC-07 run on the live stack 2026-12-12 with officer field1 (documentation/evidence/SEC-07/live_*). Signing UI on the Distributions page (sign, history, verify; read-only for admin and auditor) tested with mocks; browser walk-through pending. MISSING: corrections (P2-06), second officer, live revocation check |
 | CA, certificates, CRL, mTLS | CA script, pki.is_valid, certificate list/get/revoke + CRL built and tested (documentation/pki.md); CA created on the dev laptop 2026-12-12. The intermediate CRL's nextUpdate is 2027-01-11 (30-day CRL): regenerate if the demo is later. Issue endpoint and cert-login wait for Q6/Q2; mTLS is I-03. Certificates page added 2026-12-13 |
 | Real audit log and hash chain | Built and tested: audit.record writes chained rows under a PostgreSQL advisory lock; GET /audit-logs, POST /audit-logs/verify, python -m app.verify_audit; documentation/audit_chain.md. SEC-08 passed on local PostgreSQL; live chain verify passed 2026-12-13 (344 entries, documentation/evidence/SEC-08). Audit and Certificates pages and app/tests/test_audit_coverage.py (static check) added 2026-12-13 |
-| Backups and timed restore | Scripts (W-04) and API (I-04: GET/POST /backups, verify, restore into a scratch database) plus Backups page. postgresql-client-16 is in backend/Dockerfile. Real backup and restore passed on a local PostgreSQL 16. SEC-12 timed restore passed 2026-12-13 (1101 of 1101 rows, 0.967 s; documentation/evidence/SEC-12). MISSING: off-laptop copy of BACKUP_KEY. Note for P1-07: the restore needs a role with CREATEDB (decision B8) |
-| Append-only database role (stock_movements, audit_logs) | Not started (plan P1-07); the compose file uses one database user |
+| Backups and timed restore | Scripts (W-04) and API (I-04: GET/POST /backups, verify, restore into a scratch database) plus Backups page. postgresql-client-16 is in backend/Dockerfile. Real backup and restore passed on a local PostgreSQL 16. SEC-12 timed restore passed 2026-12-13 (1101 of 1101 rows, 0.967 s; documentation/evidence/SEC-12). BACKUP_KEY copy kept off the laptop. Note for P1-07: the restore needs a role with CREATEDB (decision B8) |
+| Append-only database role (stock_movements, audit_logs) | Built 2026-12-13 (P1-07): migration 0006 (role aidflow_app, no UPDATE/DELETE/TRUNCATE on the two tables), app/db_role.py, APP_DATABASE_URL in compose, `./scripts/dev.sh migrate` runs migrations as the owner. Tested on PostgreSQL 16 and on the live stack 2026-12-13 (documentation/evidence/P1-07). The role has CREATEDB for the test restore (B8) |
 | Admin TOTP (pyotp is installed) | Not started (lowest priority) |
 | Risk assessment (documentation/risk/) | In progress: draft, scores are starting values for team review |
 | Access Control Policy, Backup and Recovery Policy | Not started |
@@ -228,7 +228,7 @@ on the host). The permission sweep report in documentation/evidence/ is from 202
 
 SEC evidence: SEC-01, 02, 03, 11 PASSED (pytest, in-process, rerun inside Docker 2026-12-12);
 SEC-04, SEC-05, SEC-06, SEC-07 pass at app level (in-process), live-stack runs pending;
-SEC-07 live-stack run passed 2026-12-12; SEC-08 passed on local PostgreSQL 16, live-stack run pending;
+SEC-07 live-stack run passed 2026-12-12; SEC-08 passed on local PostgreSQL 16 and on the live stack 2026-12-13;
 SEC-10 live run 2026-12-12: 14 passed, 1 not verifiable (3DES); SEC-12 passed 2026-12-13;
 SEC-09 undefined in the repository.
 
@@ -319,4 +319,4 @@ backups are manual, have one key version, cover the database only (not receipt f
 secrets/), and restore only into a scratch database so far (documentation/backup_restore.md);
 `dev.sh test` runs on SQLite, so PostgreSQL-specific behaviour is not covered by it; on the
 Windows dev laptop `localhost` resets and `127.0.0.1` must be used (section 2); the
-append-only rule for stock_movements and audit_logs is not yet enforced by a database role.
+append-only rule for stock_movements and audit_logs is enforced by the database role when APP_DATABASE_URL is set.
