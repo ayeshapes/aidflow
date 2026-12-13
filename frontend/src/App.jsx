@@ -1,6 +1,7 @@
 import { Route, Routes } from "react-router-dom";
 import ProtectedRoute from "./auth/ProtectedRoute.jsx";
 import Layout from "./components/Layout.jsx";
+import Backups from "./pages/Backups.jsx";
 import Beneficiaries from "./pages/Beneficiaries.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 import Distributions from "./pages/Distributions.jsx";
@@ -43,6 +44,10 @@ export default function App() {
           </Route>
           <Route element={<ProtectedRoute capability="verify_distribution_signature" />}>
             <Route path="distributions" element={<Distributions />} />
+          </Route>
+
+          <Route element={<ProtectedRoute capability="manage_backups" />}>
+            <Route path="backups" element={<Backups />} />
           </Route>
 
           <Route path="*" element={<NotFound />} />

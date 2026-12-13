@@ -140,6 +140,12 @@ R-05 timing harness: `./scripts/restore.sh --actor admin1 --json` prints one JSO
 stdout line with `steps_seconds`, `total_seconds`, `rows_expected`, `rows_restored`,
 `mismatched_tables`, `backup_age_seconds` and `rows_added_since_backup`.
 
+## API and page (I-04, built 2026-12-13)
+
+The backend image now has `postgresql-client-16`, so the admin's Backups page (`services/backup_api.py`)
+can back up, verify and test-restore. The test restore uses the scratch database `aidflow_restore_check`
+and drops it afterwards. A live restore is still not built. The host scripts work as before.
+
 ## Decisions to confirm (not guessed)
 
 | # | Decision taken in W-04 | Why | Confirm with |

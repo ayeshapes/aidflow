@@ -321,9 +321,9 @@ limitations: [audit_chain.md](audit_chain.md).
 | GET | /backups | manage_backups | query: `status` | 200 `Page[Backup]` | — | — |
 | POST | /backups | manage_backups | — | 201 `Backup` (completed or failed) | — | backup_create |
 | POST | /backups/{id}/verify | manage_backups | — | 200 `{backup_id, hash_match, decrypts}` | 404 | backup_verify |
-| POST | /backups/{id}/restore | manage_backups | `{confirm: "<filename>"}` | 200 `{backup_id, restored_at, audit_head_before}` | 404, 409 INVALID_STATE (not completed), 422 (confirm mismatch), 422 INTEGRITY_FAILED | backup_restore |
+| POST | /backups/{id}/restore | manage_backups | `{confirm: "<filename>"}` | 200 restore check result (scratch database) | 404, 409 INVALID_STATE, 422 CONFIRM_MISMATCH or INTEGRITY_FAILED, 503 | backup_verify, backup_restore |
 
-**W-04 (2026-12-09): no route is built yet** (the API and page are I-04). The scripts
+**I-04 (2026-12-13): the four routes are built.** `restore` restores into a scratch database only (never the live one), drops it again and returns the check result (`ok`, rows, audit chain, step times); wrong `confirm` is 422 CONFIRM_MISMATCH, a changed file 422 INTEGRITY_FAILED, missing client tools or key 503 BACKUP_UNAVAILABLE. `verify` also returns `ok`, `dump_hash_match` and `error`. The scripts
 `scripts/backup.sh` and `scripts/restore.sh` and the service functions in `services/backups.py`
 that these routes will call are built; see [backup_restore.md](backup_restore.md), "For I-04".
 The scripts already write the audit actions below: `backup_create` (target `backup:<id>`, details

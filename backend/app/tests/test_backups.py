@@ -599,3 +599,14 @@ def test_bad_step_value(Session_, users):
 def test_settings_default_backup_dir():
     from app.core.config import Settings
     assert Settings.model_fields["backup_dir"].default == "/data/backups"
+
+
+def test_spot_check_skips_test_placeholder_rows(Session_, users):
+    from app.models.beneficiary import Beneficiary
+
+    with Session_() as db:
+        for token in ("v1:placeholder", crypto.encrypt_field("Synthetic", context="beneficiaries.full_name")):
+            db.add(Beneficiary(full_name_enc=token, region="Test Region", household_size=1,
+                               registered_by=next(iter(users.values()))))
+            db.commit()
+        assert backups._spot_check_beneficiary(db) is True

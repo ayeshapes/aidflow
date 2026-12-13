@@ -91,7 +91,7 @@ backend/app/verify_receipts.py receipt hash check (SEC-06)
 backend/app/officer_keys.py    protect an officer key under their login password (python -m app.officer_keys protect)
 backend/app/pki_admin.py       register an officer certificate in the DB: python -m app.pki_admin register
 backend/app/backup.py          backups CLI (W-04): python -m app.backup create|list|latest|verify|decrypt|check
-backend/app/tests/             pytest suite (35 test files; last full Docker run 1560 passed, 2 skipped on 2026-12-13)
+backend/app/tests/             pytest suite (35 test files; last full Docker run 1577 passed, 2 skipped on 2026-12-13)
 backend/alembic/versions/      0001 users+denylist, 0002 login lockout, 0003 all tables, 0004 distribution 'completed', 0005 purchases.donation_id (next: 0006)
 frontend/src/api/              client.js (apiFetch: the only place that talks to the backend), errors.js
 frontend/src/auth/             AuthContext, ProtectedRoute, permissions.js (mirror of backend
@@ -99,7 +99,7 @@ frontend/src/auth/             AuthContext, ProtectedRoute, permissions.js (mirr
 frontend/src/components/       Layout.jsx, ErrorAlert.jsx
 frontend/src/pages/            Login, Home, Dashboard, Users, Donations, Suppliers, Purchases, Inventory,
                                Beneficiaries, Distributions, Health, Forbidden, NotFound
-                               (NOT built: Audit, Certificates, Backups)
+                               (NOT built: Audit, Certificates)
 frontend/src/test-utils.jsx    mockApi, json, apiError, page helpers for page tests
 nginx/                         aidflow.conf, snippets/ (TLS 1.2/1.3, security headers)
 scripts/                       dev.sh, dev_self_signed_cert.sh, generate_certificates.sh (CA),
@@ -219,7 +219,7 @@ on the host). The permission sweep report in documentation/evidence/ is from 202
 | Distributions, RSA signatures | Distributions built and tested (S-02). **Signing built and tested in-process 2026-12-12 (S-03, Phase 2 P2-01 to P2-05, P2-07):** `POST /distributions/{id}/signing-payload`, `POST /distributions/{id}/sign` (body `{password}`; server-held officer key encrypted under the officer's login password, `services/officer_keys.py`, `python -m app.officer_keys protect`), `GET /distributions/{id}/acknowledgments`, `POST /acknowledgments/{id}/verify`; completed -> signed, no stock movement; API-level SEC-07 in `tests/test_sec07_api.py`; details in `documentation/signing.md` (D7 revised: key custody server-side). SEC-07 run on the live stack 2026-12-12 with officer field1 (documentation/evidence/SEC-07/live_*). Signing UI on the Distributions page (sign, history, verify; read-only for admin and auditor) tested with mocks; browser walk-through pending. MISSING: corrections (P2-06), second officer, live revocation check |
 | CA, certificates, CRL, mTLS | CA script, pki.is_valid, certificate list/get/revoke + CRL built and tested (documentation/pki.md); CA created on the dev laptop 2026-12-12. The intermediate CRL's nextUpdate is 2027-01-11 (30-day CRL): regenerate if the demo is later. Issue endpoint and cert-login wait for Q6/Q2; mTLS is I-03. MISSING: Certificates page |
 | Real audit log and hash chain | Built and tested: audit.record writes chained rows under a PostgreSQL advisory lock; GET /audit-logs, POST /audit-logs/verify, python -m app.verify_audit; documentation/audit_chain.md. SEC-08 passed on local PostgreSQL; live-stack run pending. MISSING: Audit page; audit-coverage test |
-| Backups and timed restore | Scripts built and tested (W-04): backup.sh and restore.sh; the script tests pass on Windows Git Bash (mocked docker). MISSING: backup API, Backups page, `postgresql-client` in backend/Dockerfile for in-app pg_dump/pg_restore, timed SEC-12 restore, off-laptop copy of BACKUP_KEY |
+| Backups and timed restore | Scripts (W-04) and API (I-04: GET/POST /backups, verify, restore into a scratch database) plus Backups page. postgresql-client-16 is in backend/Dockerfile. Real backup and restore passed on a local PostgreSQL 16. SEC-12 timed restore passed 2026-12-13 (1101 of 1101 rows, 0.967 s; documentation/evidence/SEC-12). MISSING: off-laptop copy of BACKUP_KEY. Note for P1-07: the restore needs a role with CREATEDB (decision B8) |
 | Append-only database role (stock_movements, audit_logs) | Not started (plan P1-07); the compose file uses one database user |
 | Admin TOTP (pyotp is installed) | Not started (lowest priority) |
 | Risk assessment (documentation/risk/) | In progress: draft, scores are starting values for team review |
@@ -229,7 +229,7 @@ on the host). The permission sweep report in documentation/evidence/ is from 202
 SEC evidence: SEC-01, 02, 03, 11 PASSED (pytest, in-process, rerun inside Docker 2026-12-12);
 SEC-04, SEC-05, SEC-06, SEC-07 pass at app level (in-process), live-stack runs pending;
 SEC-07 live-stack run passed 2026-12-12; SEC-08 passed on local PostgreSQL 16, live-stack run pending;
-SEC-10 live run 2026-12-12: 14 passed, 1 not verifiable (3DES); SEC-12 NOT YET RUN;
+SEC-10 live run 2026-12-12: 14 passed, 1 not verifiable (3DES); SEC-12 passed 2026-12-13;
 SEC-09 undefined in the repository.
 
 ## 8. Planned data model (owners agree details in the schema workshop)

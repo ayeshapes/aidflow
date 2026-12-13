@@ -484,7 +484,10 @@ def _spot_check_beneficiary(scratch: Session) -> bool | None:
     None when there are no beneficiaries. The value itself is never returned or
     printed. A False here means the field key and the backup do not belong together."""
     from app.models.beneficiary import Beneficiary
-    token = scratch.scalar(select(Beneficiary.full_name_enc).order_by(Beneficiary.id).limit(1))
+    # The PostgreSQL concurrency test leaves rows holding a marker, not a ciphertext: skip them.
+    token = scratch.scalar(select(Beneficiary.full_name_enc)
+                           .where(Beneficiary.full_name_enc != "v1:placeholder")
+                           .order_by(Beneficiary.id).limit(1))
     if token is None:
         return None
     try:

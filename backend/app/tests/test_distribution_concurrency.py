@@ -26,7 +26,7 @@ from sqlalchemy import func, select
 from app.core.config import settings
 from app.core.errors import AppError
 from app.models import Beneficiary, Distribution, DistributionItem, InventoryItem, StockMovement, User
-from app.services import distributions
+from app.services import crypto, distributions
 
 needs_postgres = pytest.mark.skipif(
     not settings.database_url.startswith("postgresql"),
@@ -63,7 +63,7 @@ def test_parallel_completions_never_over_distribute():
         db.flush()
         ben = Beneficiary(household_size=1, region="Concurrency Test", status="active",
                           assigned_officer_id=officer.id, registered_by=officer.id,
-                          full_name_enc="v1:placeholder")
+                          full_name_enc=crypto.encrypt_field("Synthetic concurrency", context="beneficiaries.full_name"))
         db.add(ben)
         plenty_id = _item(db, PLENTY)   # lower id: processed first in every completion
         scarce_id = _item(db, SCARCE)

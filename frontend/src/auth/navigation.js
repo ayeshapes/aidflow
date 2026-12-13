@@ -54,6 +54,13 @@ export const NAV_ITEMS = Object.freeze([
     description: "Record goods given to beneficiaries, sign acknowledgments and verify signatures.",
     capability: "verify_distribution_signature",
   },
+  {
+    to: "/backups",
+    label: "Backups",
+    title: "Backups",
+    description: "Create encrypted backups, verify them and run a timed test restore.",
+    capability: "manage_backups",
+  },
 ]);
 
 export function navItemsFor(user) {
