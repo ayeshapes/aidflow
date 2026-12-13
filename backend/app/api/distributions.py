@@ -23,7 +23,7 @@ from app.core.permissions import require_capability
 from app.db.session import get_db
 from app.models import User
 from app.schemas.acknowledgment import (
-    AcknowledgmentOut, SignedDistributionOut, SignRequest, SigningPayloadOut,
+    AcknowledgmentOut, CorrectionRequest, SignedDistributionOut, SignRequest, SigningPayloadOut,
 )
 from app.schemas.distribution import (
     DistributionCancel, DistributionCreate, DistributionOut, DistributionUpdate,
@@ -150,6 +150,26 @@ def sign(
                           "payload_sha256": ack.payload_sha256})
     return SignedDistributionOut(distribution_id=row.id, status=row.status, signed_at=row.signed_at,
                                  acknowledgment=out)
+
+
+@router.post("/{distribution_id}/corrections", response_model=AcknowledgmentOut, status_code=201)
+def correct(
+    distribution_id: int, body: CorrectionRequest,
+    db: Session = Depends(get_db), actor: User = Depends(can_distribute),
+):
+    try:
+        ack, before, after = ack_svc.correct_distribution(
+            db, distribution_id, body.items, body.correction_reason, body.password, actor)
+    except AppError as err:
+        if err.code != "DISTRIBUTION_NOT_FOUND":
+            audit.record(db, "acknowledgment_correct", actor_id=actor.id, target=_target(distribution_id),
+                         outcome="failure", details={"code": err.code})
+        raise
+    # The reason is free text and could name a person: it stays on the row, not in the audit log.
+    audit.record(db, "acknowledgment_correct", actor_id=actor.id, target=_target(distribution_id),
+                 details={"version": ack.version, "from": before, "to": after,
+                          "payload_sha256": ack.payload_sha256})
+    return ack_svc.to_out(db, ack)
 
 
 @router.get("/{distribution_id}/acknowledgments", response_model=list[AcknowledgmentOut])

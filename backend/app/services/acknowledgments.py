@@ -29,11 +29,13 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
-from app.models import Acknowledgment, Certificate, Distribution, User
+from app.models import Acknowledgment, Certificate, Distribution, DistributionItem, User
 from app.schemas.acknowledgment import AcknowledgmentOut, VerifyOut
 from app.services import auth as auth_svc
 from app.services import distributions as dist_svc
-from app.services import officer_keys, pki, signing
+from app.services import officer_keys, pki, signing, stock
+
+CORRECTION_REASON = "distribution_correction"  # stock movement reason (D13)
 
 
 # ---------------------------------------------------------------- helpers
@@ -224,3 +226,84 @@ def verify(db: Session, ack: Acknowledgment) -> VerifyOut:
         payload_hash_match=payload_hash_match, certificate_status=certificate_status(db, cert),
         previous_version_linked=linked,
     )
+
+
+# ---------------------------------------------------------------- P2-06 correction
+def correct_distribution(db: Session, distribution_id: int, items, reason: str, password: str, actor: User
+                         ) -> tuple[Acknowledgment, list[dict], list[dict]]:
+    """Signed distribution -> a NEW acknowledgment version n+1 that supersedes version n. The lines
+    change to `items` and only the DIFFERENCE moves in stock (D13), all in ONE commit. Earlier
+    versions are never touched. Returns (new version, lines before, lines after)."""
+    row = dist_svc.get_own_or_404(db, actor, distribution_id)
+    if row.status != "signed":
+        raise _not_correctable(row.status)
+
+    result = auth_svc.authenticate(db, actor.username, password)  # same lockout counter as signing
+    if result.user is None or result.user.id != actor.id:
+        raise AppError(403, "INVALID_CREDENTIALS", "The password is incorrect")
+
+    try:
+        row = dist_svc.get_own_or_404(db, actor, distribution_id, lock=True)
+        if row.status != "signed":
+            raise _not_correctable(row.status)
+        previous = acknowledgments_of(db, row.id)[-1]
+        # Never sign over data that was changed behind the API's back: that would legitimise it.
+        if not verify(db, previous).payload_hash_match:
+            raise AppError(409, "INTEGRITY_FAILED",
+                           "The record no longer matches its signature, so it cannot be corrected")
+
+        old = {li.item_id: li for li in dist_svc.lines(db, row.id)}
+        before = [{"item_id": i, "quantity": old[i].quantity} for i in sorted(old)]
+        new = {li.item_id: li.quantity for li in items}
+        changes = {i: new.get(i, 0) - (old[i].quantity if i in old else 0) for i in sorted(set(old) | set(new))}
+        if not any(changes.values()):
+            raise AppError(409, "INVALID_STATE", "The correction does not change any quantity")
+        more = {i: d for i, d in changes.items() if d > 0}
+        if more:  # handing out more follows the same rules as a new distribution
+            dist_svc._own_active_beneficiary(db, actor, row.beneficiary_id)
+            dist_svc._check_items(db, more, check_stock=False)
+
+        cert = signing_certificate(db, actor)
+        try:
+            key_pem = officer_keys.unlock(actor.username, password, cert.certificate_pem.encode())
+        except officer_keys.OfficerKeyError:
+            raise AppError(422, "SIGNING_KEY_UNAVAILABLE",
+                           "Your signing key could not be unlocked. Ask an administrator to protect it again.") from None
+
+        for item_id, change in changes.items():  # item_id order, like complete()
+            if change == 0:
+                continue
+            stock.apply_movement(db, item_id, "OUT" if change > 0 else "IN", abs(change),
+                                 reason=CORRECTION_REASON, user_id=actor.id, reference_id=row.id)
+            if item_id not in new:
+                db.delete(old[item_id])
+            elif item_id in old:
+                old[item_id].quantity = new[item_id]
+            else:
+                db.add(DistributionItem(distribution_id=row.id, item_id=item_id, quantity=new[item_id]))
+        db.flush()  # the payload is rebuilt from these rows
+
+        version = previous.version + 1
+        signed_at = _now_seconds()
+        payload = build_payload(db, row, version, signed_at)
+        try:
+            signature = signing.sign(key_pem, payload)
+        finally:
+            del key_pem
+        ack = Acknowledgment(
+            distribution_id=row.id, version=version, supersedes_id=previous.id,
+            payload=payload.decode("utf-8"), payload_sha256=sha256_hex(payload),
+            signature=base64.b64encode(signature).decode("ascii"),
+            certificate_id=cert.id, signed_by=actor.id, signed_at=signed_at, correction_reason=reason,
+        )
+        db.add(ack)
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    db.refresh(ack)
+    return ack, before, [{"item_id": i, "quantity": new[i]} for i in sorted(new)]
+
+
+def _not_correctable(status: str) -> AppError:
+    return AppError(409, "INVALID_STATE", f"A {status} distribution cannot be corrected; it must be signed")

@@ -1,6 +1,6 @@
 # Permission sweep (I-06)
 
-Generated 2026-12-13 12:09 UTC by `scripts/permission_sweep.py`. **Result: PASS**: 77 routes, 385 route x caller checks, 0 problem(s).
+Generated 2026-12-13 17:51 UTC by `scripts/permission_sweep.py`. **Result: PASS**: 78 routes, 390 route x caller checks, 0 problem(s).
 
 Every route of the app is read from `app.routes` and called once per caller, against a throw-away in-memory database with one active user per role. Path parameters use a dummy id (`999999`) and no body, so only the permission decision is measured.
 
@@ -36,6 +36,7 @@ Every route of the app is read from `app.routes` and called once per caller, aga
 | `GET /api/distributions/{distribution_id}/acknowledgments` | verify_distribution_signature | deny 401 | allow 404 | deny 403 | allow 404 | allow 404 |
 | `POST /api/distributions/{distribution_id}/cancel` | sign_distribution | deny 401 | deny 403 | deny 403 | allow 422 | deny 403 |
 | `POST /api/distributions/{distribution_id}/complete` | sign_distribution | deny 401 | deny 403 | deny 403 | allow 404 | deny 403 |
+| `POST /api/distributions/{distribution_id}/corrections` | sign_distribution | deny 401 | deny 403 | deny 403 | allow 422 | deny 403 |
 | `POST /api/distributions/{distribution_id}/sign` | sign_distribution | deny 401 | deny 403 | deny 403 | allow 422 | deny 403 |
 | `POST /api/distributions/{distribution_id}/signing-payload` | sign_distribution | deny 401 | deny 403 | deny 403 | allow 404 | deny 403 |
 | `GET /api/docs` | public | allow 200 | allow 200 | allow 200 | allow 200 | allow 200 |

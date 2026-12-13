@@ -247,7 +247,7 @@ Built (backend/app/api/beneficiaries.py, 2026-12-08). As built:
 
 ## Distributions
 
-Built in S-02 (2026-12-09). `signing-payload` and `sign` built in S-03 (2026-12-12); `corrections` is not built yet.
+Built in S-02 (2026-12-09). `signing-payload` and `sign` built in S-03 (2026-12-12); `corrections` built 2026-12-13 (P2-06).
 Every route requires `sign_distribution` (field officer) and `can_sign_distribution`
 (caller is `officer_id`); write routes also require that the beneficiary is assigned to
 the caller and active. Someone else's distribution, or a missing one, is **404
@@ -263,7 +263,7 @@ DISTRIBUTION_NOT_FOUND**; someone else's beneficiary is **404 BENEFICIARY_NOT_FO
 | POST | /distributions/{id}/complete | sign_distribution | — (no body) | 200 `Distribution` (completed, `completed_at` set); one OUT movement per line (D6) | 404, 409 INVALID_STATE (not draft, inactive beneficiary or item), **409 STOCK_TOO_LOW (nothing moves, status stays draft)** | distribution_complete (details: `from`, `to`, `beneficiary_id`, `items`, `total_quantity`); a 409 writes `outcome=failure` with `{code}` |
 | POST | /distributions/{id}/signing-payload | sign_distribution | — | 200 `{version, payload}` (canonical JSON the server would sign now; preview only) | 404, 409 INVALID_STATE (not completed) | — (no state change) |
 | POST | /distributions/{id}/sign | sign_distribution | `{password}` (the officer's login password; nothing else is accepted) | 200 `{distribution_id, status: "signed", signed_at, acknowledgment}` with `Acknowledgment` v1; **no stock movement** (already done by complete, D6) | 404, 409 INVALID_STATE (not completed / already signed), **403 INVALID_CREDENTIALS** (wrong password; counts toward the login lockout; 403 not 401 so the web app does not log the officer out), 422 CERTIFICATE_INVALID (none valid: missing, revoked, expired), 422 SIGNING_KEY_UNAVAILABLE (key file missing or protected under another password) | distribution_sign (details: `from`, `to`, `version`, `certificate_serial`, `payload_sha256`); a refusal writes `outcome=failure` with `{code}`; never the password or signature |
-| POST | /distributions/{id}/corrections | sign_distribution | **NOT BUILT** (P2-06). Planned: `{items, correction_reason, password}` creating version n+1 with `supersedes_id` and the stock difference (D13) in one transaction | 201 `Acknowledgment` | 404, 409 INVALID_STATE (not signed), 409 STOCK_TOO_LOW, 403 INVALID_CREDENTIALS, 422 CERTIFICATE_INVALID | acknowledgment_correct |
+| POST | /distributions/{id}/corrections | sign_distribution (own) | `{items, correction_reason, password}`; `items` is the complete corrected list | 201 `Acknowledgment` (version n+1) | 404, 403 INVALID_CREDENTIALS, 409 INVALID_STATE (not signed, or no change), 409 STOCK_TOO_LOW, 409 INTEGRITY_FAILED (record no longer matches its signature), 422 CERTIFICATE_INVALID | acknowledgment_correct |
 
 On `sign` the server builds the payload itself from the database; the client never sends one.
 Payload (canonical JSON, sorted keys, no spaces): `{beneficiary_id, distribution_id, items: [{item_id, quantity}] sorted by item_id, officer_id, signed_at (UTC, whole seconds, Z), version}`. Beneficiary by id only, never PII.

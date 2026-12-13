@@ -1,7 +1,7 @@
 # Signing distribution acknowledgments (S-03)
 
 Status 2026-12-12: signing, verification and the officer key unlock are built and tested in-process
-(`backend/app/tests/test_sec07_api.py`, 36 tests). Corrections (P2-06) are not built.
+(`backend/app/tests/test_sec07_api.py`, 36 tests). Corrections (P2-06) are `POST /distributions/{id}/corrections`: a new signed version supersedes the previous one, only the stock difference moves, and a record that no longer matches its signature is refused (`tests/test_corrections.py`).
 
 ## What happens when an officer signs
 
