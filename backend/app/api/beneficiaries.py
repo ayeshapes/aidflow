@@ -1,10 +1,10 @@
-"""Beneficiaries (ticket S-01): register, list, read one, assign.
+"""Beneficiaries (ticket S-01): register, list, read one, assign, edit, deactivate.
 
 Capabilities (core/permissions.py): register_beneficiary (admin, field),
 assign_beneficiary (admin), view_beneficiary (admin, auditor; field own only).
 Every response passes through services.beneficiaries.to_out, which redacts PII
-by role. No DELETE route. PATCH and /deactivate wait for a capability decision
-(api_contracts.md, Needs a decision / Q6).
+by role. No DELETE route. PATCH needs register_beneficiary (a field officer reaches
+only their own rows); POST /{id}/deactivate needs assign_beneficiary (admin only).
 """
 from typing import Literal
 
@@ -15,7 +15,9 @@ from app.core.errors import AppError
 from app.core.permissions import require_capability
 from app.db.session import get_db
 from app.models import User
-from app.schemas.beneficiary import BeneficiaryAssign, BeneficiaryCreate, BeneficiaryOut
+from app.schemas.beneficiary import (
+    BeneficiaryAssign, BeneficiaryCreate, BeneficiaryOut, BeneficiaryUpdate,
+)
 from app.schemas.pagination import Page
 from app.services import audit
 from app.services import beneficiaries as svc
@@ -78,4 +80,24 @@ def assign(
     row, previous = svc.assign(db, beneficiary_id, body, actor)
     audit.record(db, "beneficiary_assign", actor_id=actor.id, target=f"beneficiary:{row.id}",
                  details={"officer_id": row.assigned_officer_id, "previous_officer_id": previous})
+    return svc.to_out(actor, row)
+
+
+@router.patch("/{beneficiary_id}", response_model=BeneficiaryOut)
+def update(
+    beneficiary_id: int, body: BeneficiaryUpdate,
+    db: Session = Depends(get_db), actor: User = Depends(can_register),
+):
+    row, fields = svc.update(db, beneficiary_id, body, actor)
+    # Field names only: never a value.
+    audit.record(db, "beneficiary_update", actor_id=actor.id, target=f"beneficiary:{row.id}",
+                 details={"fields": fields})
+    return svc.to_out(actor, row)
+
+
+@router.post("/{beneficiary_id}/deactivate", response_model=BeneficiaryOut)
+def deactivate(beneficiary_id: int, db: Session = Depends(get_db), actor: User = Depends(can_assign)):
+    row = svc.deactivate(db, beneficiary_id, actor)
+    audit.record(db, "beneficiary_deactivate", actor_id=actor.id, target=f"beneficiary:{row.id}",
+                 details={"assigned_officer_id": row.assigned_officer_id})
     return svc.to_out(actor, row)

@@ -10,7 +10,7 @@ import re
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 BeneficiaryStatus = Literal["active", "inactive"]
 
@@ -73,6 +73,66 @@ class BeneficiaryCreate(BaseModel):
         if not REGION_PATTERN.match(v):
             raise ValueError("region may contain only letters, digits, spaces and . , ' -")
         return v
+
+
+class BeneficiaryUpdate(BaseModel):
+    """PATCH body: send only what changes (at least one field). national_id, phone and
+    address may be set to null to clear them; the other three cannot be null.
+    The assigned officer is changed with /assign, never here (extra="forbid")."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    full_name: str | None = Field(default=None, min_length=1, max_length=120)
+    national_id: str | None = Field(default=None, max_length=20)
+    phone: str | None = Field(default=None, max_length=30)
+    address: str | None = Field(default=None, max_length=255)
+    household_size: int | None = Field(default=None, ge=1, le=50)
+    region: str | None = Field(default=None, min_length=1, max_length=60)
+
+    @field_validator("full_name")
+    @classmethod
+    def _full_name(cls, v: str | None) -> str | None:
+        return None if v is None else _required_text(v)
+
+    @field_validator("address")
+    @classmethod
+    def _address(cls, v: str | None) -> str | None:
+        return _optional_text(v)
+
+    @field_validator("national_id")
+    @classmethod
+    def _national_id(cls, v: str | None) -> str | None:
+        v = _optional_text(v)
+        if v is not None and not NATIONAL_ID_PATTERN.match(v):
+            raise ValueError("national_id may contain only digits and '-'")
+        return v
+
+    @field_validator("phone")
+    @classmethod
+    def _phone(cls, v: str | None) -> str | None:
+        v = _optional_text(v)
+        if v is not None and not PHONE_PATTERN.match(v):
+            raise ValueError("phone may contain only digits, spaces, '+', '(', ')' and '-'")
+        return v
+
+    @field_validator("region")
+    @classmethod
+    def _region(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        v = _required_text(v)
+        if not REGION_PATTERN.match(v):
+            raise ValueError("region may contain only letters, digits, spaces and . , ' -")
+        return v
+
+    @model_validator(mode="after")
+    def _at_least_one_and_no_null_required(self):
+        if not self.model_fields_set:
+            raise ValueError("send at least one field to change")
+        for name in ("full_name", "household_size", "region"):
+            if name in self.model_fields_set and getattr(self, name) is None:
+                raise ValueError(f"{name} cannot be null")
+        return self
 
 
 class BeneficiaryAssign(BaseModel):

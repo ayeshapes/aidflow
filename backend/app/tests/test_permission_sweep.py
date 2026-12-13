@@ -124,6 +124,8 @@ ROUTE_CAPABILITY: dict[tuple[str, str], str] = {
     ("GET", "/api/beneficiaries"): "view_beneficiary",
     ("GET", "/api/beneficiaries/{beneficiary_id}"): "view_beneficiary",
     ("POST", "/api/beneficiaries/{beneficiary_id}/assign"): "assign_beneficiary",
+    ("PATCH", "/api/beneficiaries/{beneficiary_id}"): "register_beneficiary",
+    ("POST", "/api/beneficiaries/{beneficiary_id}/deactivate"): "assign_beneficiary",
     ("POST", "/api/distributions"): "sign_distribution",
     ("GET", "/api/distributions"): "verify_distribution_signature",
     ("GET", "/api/distributions/{distribution_id}"): "verify_distribution_signature",

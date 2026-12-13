@@ -142,13 +142,11 @@ def test_endpoint_permissions(client, Session_, users, audit_spy, name, caller):
     assert len(audit_spy) == (1 if expected == ok_status and audited else 0)
 
 
-def test_no_delete_patch_or_deactivate_route(client, Session_, users):
-    """Editing and deactivating wait for a capability decision (Q6)."""
+def test_no_delete_route(client, Session_, users):
+    """Beneficiaries are switched off (POST /{id}/deactivate), never deleted. PATCH and
+    deactivate are covered in test_beneficiary_update.py."""
     ben_id = make_beneficiary(Session_, users)
-    h = users[A]["headers"]
-    assert client.delete(f"/api/beneficiaries/{ben_id}", headers=h).status_code == 405
-    assert client.patch(f"/api/beneficiaries/{ben_id}", headers=h, json={"region": "X"}).status_code == 405
-    assert client.post(f"/api/beneficiaries/{ben_id}/deactivate", headers=h, json={}).status_code == 404
+    assert client.delete(f"/api/beneficiaries/{ben_id}", headers=users[A]["headers"]).status_code == 405
 
 
 # ---------- register ----------

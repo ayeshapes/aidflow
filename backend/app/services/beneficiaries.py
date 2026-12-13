@@ -31,7 +31,9 @@ from app.core.permissions import (
     scope_beneficiaries,
 )
 from app.models import Beneficiary, User
-from app.schemas.beneficiary import BeneficiaryAssign, BeneficiaryCreate, BeneficiaryOut
+from app.schemas.beneficiary import (
+    BeneficiaryAssign, BeneficiaryCreate, BeneficiaryOut, BeneficiaryUpdate,
+)
 from app.services import crypto
 
 logger = logging.getLogger("aidflow.beneficiaries")
@@ -153,3 +155,34 @@ def assign(db: Session, beneficiary_id: int, data: BeneficiaryAssign, actor: Use
     return row, previous
 
 
+
+
+def update(db: Session, beneficiary_id: int, data: BeneficiaryUpdate, actor: User) -> tuple[Beneficiary, list[str]]:
+    """Change the fields in the request. Only those are touched, and each changed PII field is
+    encrypted again with a fresh nonce (the other columns keep their ciphertext). A field
+    officer reaches only their own rows (someone else's is 404, D8). Returns the row and the
+    sorted field NAMES that changed (never values) for the audit entry."""
+    row = get_visible_or_404(db, actor, beneficiary_id, lock=True)
+    if row.status != "active":
+        raise AppError(409, "INVALID_STATE", "An inactive beneficiary cannot be edited")
+    values = data.model_dump(exclude_unset=True)
+    for field, value in values.items():
+        if field in ENCRYPTED_COLUMNS:
+            setattr(row, ENCRYPTED_COLUMNS[field], crypto.encrypt_optional(value, context=context_for(field)))
+        else:
+            setattr(row, field, value)
+    db.commit()
+    db.refresh(row)
+    return row, sorted(values)
+
+
+def deactivate(db: Session, beneficiary_id: int, actor: User) -> Beneficiary:
+    """active -> inactive (admin only, by the route's capability). An inactive beneficiary
+    can no longer be edited or assigned; the row and its history stay."""
+    row = get_visible_or_404(db, actor, beneficiary_id, lock=True)
+    if row.status != "active":
+        raise AppError(409, "INVALID_STATE", "The beneficiary is already inactive")
+    row.status = "inactive"
+    db.commit()
+    db.refresh(row)
+    return row

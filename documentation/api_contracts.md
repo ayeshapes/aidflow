@@ -229,6 +229,8 @@ lists pass through `scope_beneficiaries` (field sees only assigned people).
 | GET | /beneficiaries/{id} | view_beneficiary | — | 200 `Beneficiary` (redacted) | 404 (incl. not own, D8) | beneficiary_view |
 | POST | /beneficiaries | register_beneficiary | `{full_name, national_id?, phone?, address?, household_size, region, assigned_officer_id?}`; for field users `assigned_officer_id` is forced to the caller | 201 `Beneficiary` (redacted) | 422 (officer not an active field user) | beneficiary_register |
 | POST | /beneficiaries/{id}/assign | assign_beneficiary | `{officer_id}` | 200 `Beneficiary` (redacted) | 404, 409 INVALID_STATE (inactive), 422 (officer not an active field user) | beneficiary_assign |
+| PATCH | /beneficiaries/{id} | register_beneficiary (admin, field) | any of `full_name`, `national_id`, `phone`, `address`, `household_size`, `region` (at least one; `national_id`, `phone`, `address` may be `null` to clear; no other field) | 200 `Beneficiary` (redacted by role) | 404 BENEFICIARY_NOT_FOUND (also for a field officer's non-own row), 409 INVALID_STATE (inactive), 422 | beneficiary_update (details `{fields: [names]}`) |
+| POST | /beneficiaries/{id}/deactivate | assign_beneficiary (admin only) | no body | 200 `Beneficiary` (redacted) | 404, 409 INVALID_STATE (already inactive) | beneficiary_deactivate (details `{assigned_officer_id}`) |
 
 `Beneficiary` = `{id, full_name, national_id, phone, address, household_size, region, status, assigned_officer_id, registered_by, created_at}`.
 Editing and deactivating: see [Needs a decision](#needs-a-decision).
@@ -240,7 +242,8 @@ Built (backend/app/api/beneficiaries.py, 2026-12-08). As built:
 - Limits: `full_name` 1-120, `national_id` digits and `-` (5-20), `phone` as donors, `address` up to 255,
   `household_size` 1-50, `region` 1-60 (letters, digits, spaces, `. , ' -`); unknown fields are 422.
 - A stored token that fails decryption (tampered row) gives **500 DECRYPTION_FAILED**; the row id is logged, never the token.
-- Audit details: `beneficiary_register` `{assigned_officer_id}`, `beneficiary_assign` `{officer_id, previous_officer_id}`, `beneficiary_view` none. Ids only, never PII.
+- Audit details: `beneficiary_register` `{assigned_officer_id}`, `beneficiary_assign` `{officer_id, previous_officer_id}`, `beneficiary_update` `{fields}` (field names, never values), `beneficiary_deactivate` `{assigned_officer_id}`, `beneficiary_view` none. Ids and field names only, never PII.
+- PATCH and deactivate built 2026-12-13 (P1-05), decided: PATCH uses `register_beneficiary` and a field officer reaches only their own rows; deactivate uses `assign_beneficiary` (admin). Only the fields in the request are encrypted again (fresh nonce); the others keep their ciphertext. Deactivate takes no body: a free-text reason could hold PII, and the table has no column for it. An inactive beneficiary cannot be edited or assigned. No reactivate route. `assigned_officer_id` changes only through `/assign`.
 
 ## Distributions
 
@@ -350,8 +353,6 @@ permissions.js and test_permissions.py together) and is out of scope here.
 
 | Method | Path | Request → Response | Audit action | Why nothing fits | Options (recommended first) | Decide with |
 |---|---|---|---|---|---|---|
-| PATCH | /beneficiaries/{id} | any of the register fields → 200 `Beneficiary` (redacted) | beneficiary_update | `register_beneficiary` covers creation only and is not own-only | `register_beneficiary` plus `can_view_beneficiary` check in the endpoint; `assign_beneficiary` (admin only) | Beneficiaries stream owner, Ayesha |
-| POST | /beneficiaries/{id}/deactivate | `{reason}` → 200 `Beneficiary` | beneficiary_deactivate | No capability for beneficiary lifecycle | `assign_beneficiary` (admin); `register_beneficiary` | Beneficiaries stream owner |
 | POST | /certificates | `{user_id, public_key_pem or csr_pem, validity_days}` → 201 `Certificate` | certificate_issue | Only viewing and revoking are named | `manage_users` (admin; issuing a user credential); `revoke_certificates` (admin) | PKI stream owner, Ayesha |
 | POST | /auth/cert-login | client certificate verified by nginx mTLS, forwarded in a trusted header → 200 token (same shape as `/auth/login`); 401 | cert_login | Runs before the caller is authenticated, like the existing `/auth/login` | Public auth route with no capability, allow-listed in the permission sweep like `/auth/login`; the endpoint checks `pki.is_valid` | Ayesha, PKI stream owner |
 | POST | /auth/totp/verify | `{mfa_token, code}` → 200 token; 401 (bad/expired token or code) | totp_login | Second login step, before full authentication | Public auth route like `/auth/login`, accepting only an `mfa_token` (D15) | Ayesha |
@@ -382,7 +383,7 @@ cert_login, totp_enroll, totp_enable, totp_login, totp_reset.
 | Q3 | What does admin see of beneficiary data? | Masked, as `BENEFICIARY_PII` says today (last 4 characters). No unmask route. Confirm this also holds for exports and audit details. |
 | Q4 | Does completing a distribution reduce stock? | Yes, through `stock.apply_movement` when it is **completed** (`POST /distributions/{id}/complete`), before signing (D6 as revised in S-02, following Implementation Plan 3.4). |
 | Q5 | Who owns each stream (names for the "Confirm with" column)? | Only Ayesha (Auth & RBAC) is named in the repository (HANDOFF.md). |
-| Q6 | Which capability for each row in [Needs a decision](#needs-a-decision)? | Not built until decided. |
+| Q6 | Which capability for each row in [Needs a decision](#needs-a-decision)? | The two beneficiary rows were decided and built on 2026-12-13 (P1-05, see the beneficiaries section). The rest are not built until decided. |
 | Q7 | Should donor contact fields be encrypted like beneficiary PII? | No; donors are not in `BENEFICIARY_PII_FIELDS` and all data is synthetic. |
 | Q8 | A restore rolls `audit_logs` back to the backup's point in time. Keep a copy of newer entries elsewhere? | Store the pre-restore chain head in the `backup_restore` entry only. |
 | Q9 | `token_denylist` rows past expiry may be purged, which is a hard delete. Accept as the one exception? | Yes (existing behaviour; the row has no audit value after expiry). |
