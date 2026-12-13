@@ -200,11 +200,13 @@ by their own flows. `donation_receipt` (IN for in-kind donations, D11) and `adju
 | POST | /purchases/{id}/receipts | manage_procurement | multipart field `file` (PDF, PNG, JPEG; max 5 MB) | 201 `Receipt` | 404 PURCHASE_NOT_FOUND, 409 INVALID_STATE (cancelled purchase), 415 FILE_TYPE_NOT_ALLOWED (Content-Type not PDF/PNG/JPEG), 400 FILE_CONTENT_MISMATCH (first bytes not `%PDF-`, PNG signature or `FFD8FF` for the declared type), 413 FILE_TOO_LARGE (enforced while streaming), 400 EMPTY_FILE, 422 (no `file` field) | receipt_upload (details: `purchase_id`, `sha256`, `size_bytes`, `content_type`) |
 | GET | /receipts/{id}/file | view_purchases | — | 200 file; `Content-Disposition: attachment` with the display name, stored content type, `X-Content-Type-Options: nosniff` | 404 NOT_FOUND, 404 FILE_MISSING | — |
 | GET | /receipts/{id}/verify | verify_receipt_hash | — | 200 `{receipt_id, valid, stored_sha256, computed_sha256, reason}` (`reason`: null, `HASH_MISMATCH`, or `FILE_MISSING` with `computed_sha256` null) | 404 NOT_FOUND | receipt_verify (`outcome` success when valid, failure otherwise; details: both hashes, `reason`) |
-| GET | /purchases/{id}/receipts | view_purchases | — | 200 `[Receipt]` (newest first) | 404 | — **(not built yet)** |
-| GET | /receipts/{id} | view_purchases | — | 200 `Receipt` | 404 | — **(not built yet)** |
+| GET | /purchases/{id}/receipts | view_purchases | — | 200 `[ReceiptDetail]` (newest first; empty list if none) | 404 PURCHASE_NOT_FOUND | — (reads are not audited) |
+| GET | /receipts/{id} | view_purchases | — | 200 `ReceiptDetail` | 404 NOT_FOUND | — (reads are not audited) |
 
 `Receipt` = `{id, purchase_id, original_filename, content_type, size_bytes, sha256, uploaded_by, uploaded_at}`
 (`stored_filename` is never returned).
+
+`ReceiptDetail` = `Receipt` + `last_verify`: `null` if never verified, else `{verified_at, valid, reason}` from the newest `receipt_verify` audit entry for that receipt (P1-02, 2026-12-13). Decision: no `verification_status` / `verified_at` columns on `receipts`; the table stays append-only and the audit log is the only record of verifications.
 
 Built 2026-12-05 (SEC-06). Verify is `GET`, as the receipts task asked, not `POST` as D9
 says; it still writes an audit entry on every call (Q15). Draft, ordered and received

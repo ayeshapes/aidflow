@@ -109,6 +109,8 @@ ROUTE_CAPABILITY: dict[tuple[str, str], str] = {
     ("POST", "/api/purchases/{purchase_id}/cancel"): "manage_procurement",
     ("POST", "/api/purchases/{purchase_id}/receive"): "record_stock_movements",
     ("POST", "/api/purchases/{purchase_id}/receipts"): "manage_procurement",
+    ("GET", "/api/purchases/{purchase_id}/receipts"): "view_purchases",
+    ("GET", "/api/receipts/{receipt_id}"): "view_purchases",
     ("GET", "/api/receipts/{receipt_id}/verify"): "verify_receipt_hash",
     ("GET", "/api/receipts/{receipt_id}/file"): "view_purchases",
     ("GET", "/api/inventory/movements"): "view_inventory",
