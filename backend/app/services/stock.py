@@ -25,7 +25,8 @@ from sqlalchemy.orm import Session
 from app.core.errors import AppError
 from app.models import InventoryItem, Purchase, PurchaseItem, StockMovement, User
 from app.models.stock_movement import MOVEMENT_REASONS
-from app.schemas.stock import AdjustmentCreate
+from app.schemas.stock import AdjustmentCreate, DamageCreate, DonationReceiptCreate
+from app.services import donations as donations_svc
 from app.services import purchases as purchases_svc
 from app.services.items import get_item_or_404, item_not_found
 
@@ -121,6 +122,46 @@ def create_adjustment(db: Session, data: AdjustmentCreate, actor: User) -> Stock
             raise AppError(409, "INVALID_STATE", "Stock of an inactive item cannot be adjusted")
         movement = _apply(db, item.id, "IN" if data.direction == "in" else "OUT", data.quantity,
                           reason=ADJUSTMENT_REASON, user_id=actor.id, note=data.note)
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    db.refresh(movement)
+    return movement
+
+
+def create_donation_receipt(db: Session, data: DonationReceiptCreate, actor: User) -> StockMovement:
+    """IN movement for goods of a recorded in-kind donation (D11). The donation and the item
+    rows are locked so neither can be voided or switched off before the commit. A donation
+    can be received more than once (one call per item or delivery)."""
+    try:
+        donation = donations_svc.get_donation_or_404(db, data.donation_id, lock=True)
+        if donation.donation_type != "in_kind":
+            raise AppError(409, "INVALID_STATE", "Only an in-kind donation can be received into stock")
+        if donation.status != "recorded":
+            raise AppError(409, "INVALID_STATE", "A void donation cannot be received into stock")
+        item = get_item_or_404(db, data.item_id, lock=True)
+        if item.status != "active":
+            raise AppError(409, "INVALID_STATE", "Stock of an inactive item cannot be changed")
+        movement = _apply(db, item.id, "IN", data.quantity, reason="donation_receipt",
+                          user_id=actor.id, reference_id=donation.id, note=data.note)
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    db.refresh(movement)
+    return movement
+
+
+def create_damage_adjustment(db: Session, data: DamageCreate, actor: User) -> StockMovement:
+    """OUT movement for damaged or spoiled stock (reason adjustment_damage, no reference).
+    409 STOCK_TOO_LOW if there is less than that on hand."""
+    try:
+        item = get_item_or_404(db, data.item_id, lock=True)
+        if item.status != "active":
+            raise AppError(409, "INVALID_STATE", "Stock of an inactive item cannot be adjusted")
+        movement = _apply(db, item.id, "OUT", data.quantity, reason="adjustment_damage",
+                          user_id=actor.id, note=data.note)
         db.commit()
     except Exception:
         db.rollback()

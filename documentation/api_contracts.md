@@ -131,22 +131,22 @@ decimal string ≥ 0 with at most 2 places (D12); `quantity` is a strict integer
 |---|---|---|---|---|---|---|
 | GET | /purchases | view_purchases | query: `supplier_id`, `status`, `from`, `to` (`ordered_on` range, inclusive); ordered by id | 200 `Page[Purchase]` | — | — |
 | GET | /purchases/{id} | view_purchases | — | 200 `Purchase` (with `items`) | 404 PURCHASE_NOT_FOUND | — |
-| POST | /purchases | manage_procurement | `{supplier_id, reference_no, ordered_on?, items: [{item_id, quantity, unit_price}]}` | 201 `Purchase` (status draft; `total_amount` computed) | 404 (supplier/item), 409 DUPLICATE (reference_no), 409 INVALID_STATE (inactive supplier/item) | purchase_create (details: `supplier_id`, `total_amount`, `lines`) |
+| POST | /purchases | manage_procurement | `{supplier_id, reference_no, ordered_on?, donation_id?, items: [{item_id, quantity, unit_price}]}` | 201 `Purchase` (status draft; `total_amount` computed) | 404 (supplier/item), 409 DUPLICATE (reference_no), 409 INVALID_STATE (inactive supplier/item), 422 VALIDATION_ERROR (donation_id missing or void) | purchase_create (details: `supplier_id`, `total_amount`, `lines`, plus `donation_id` when linked) |
 | PATCH | /purchases/{id} | manage_procurement | any of `{ordered_on, items}` (items replace all lines; total recomputed) | 200 `Purchase` | 404, 404 ITEM_NOT_FOUND, 409 INVALID_STATE (not draft, inactive item) | purchase_update (details: `fields`, `total_amount`) |
 | POST | /purchases/{id}/order | manage_procurement | — (`ordered_on` set to today, UTC, if empty) | 200 `Purchase` (ordered) | 404, 409 INVALID_STATE (not draft) | purchase_order (details: `from`, `to`, `total_amount`) |
 | POST | /purchases/{id}/receive | record_stock_movements | — (no body; any body is ignored) | 200 `Purchase` (received; `received_at`, `received_by` set; one IN movement per line, D11) | 404 PURCHASE_NOT_FOUND, 409 PURCHASE_NOT_RECEIVABLE (not ordered, including a second receive) | purchase_receive (details: `from`, `to`, `lines`, `total_quantity`) |
 | POST | /purchases/{id}/cancel | manage_procurement | `{reason}` (1-255) | 200 `Purchase` (cancelled) | 404, 409 INVALID_STATE (received or already cancelled) | purchase_cancel (details: `from`, `to`, `total_amount`, `reason`) |
 
-`Purchase` = `{id, supplier_id, reference_no, status, total_amount ("0.00" string), ordered_on, received_at, received_by, items: [{item_id, quantity, unit_price ("0.00" string)}], created_by, created_at, updated_at}`.
+`Purchase` = `{id, supplier_id, donation_id (null when not linked), reference_no, status, total_amount ("0.00" string), ordered_on, received_at, received_by, items: [{item_id, quantity, unit_price ("0.00" string)}], created_by, created_at, updated_at}`.
 `receipts` is not in the response yet (receipts have their own routes, below). `/receive` locks the
 purchase row (`with_for_update()`), calls `stock.apply_movement(IN, reason="purchase_receipt",
 reference_id=purchase.id)` for each line in line order, and sets the status in ONE commit: if
 any line fails, stock, movements and status are all unchanged. A line whose catalogue item
 was switched off after ordering is still received (the goods have arrived). The model has no cancel-reason column, so the cancel `reason` is kept
 in the audit entry only. PATCH replacing `items` removes the old lines of that **draft**
-purchase (draft lines are working data; ordered/received lines are never changed). There
-is no `donation_id` on purchases: the model has no such column, so a body that sends one is
-422 (see Q13).
+purchase (draft lines are working data; ordered/received lines are never changed). `donation_id` (optional, migration 0005, P1-01) links the purchase to the donation that paid
+for it: it must exist and must not be void, else 422 VALIDATION_ERROR. It is set on create only;
+PATCH still refuses it (422).
 
 ## Items
 
@@ -183,11 +183,14 @@ addition to the AGENTS.md section 10 signature (Q14).
 | Method | Path | Capability | Request | Response | Errors | Audit action |
 |---|---|---|---|---|---|---|
 | GET | /inventory/movements | view_inventory | query: `item_id`, `movement_type` (`IN`/`OUT`), `reason`, `from`, `to` (`created_at` date range, UTC, inclusive); newest first (`created_at` desc, then `id` desc) | 200 `Page[Movement]` | — | — |
+| POST | /inventory/donation-receipts | record_stock_movements | `{donation_id, item_id, quantity (int > 0), note? (max 255)}`; stored as an IN movement with `reason="donation_receipt"`, `reference_id=donation_id` | 201 `Movement` | 404 DONATION_NOT_FOUND, 404 ITEM_NOT_FOUND, 409 INVALID_STATE (donation is cash or void, or item inactive) | stock_movement_create (details: `item_id`, `movement_type`, `quantity`, `reason`, `donation_id`) |
+| POST | /inventory/damage | record_stock_movements | `{item_id, quantity (int > 0), note (1-255, required)}`; stored as an OUT movement with `reason="adjustment_damage"`, no reference | 201 `Movement` | 404 ITEM_NOT_FOUND, 409 INVALID_STATE (inactive item), 409 STOCK_TOO_LOW | stock_movement_create (details: `item_id`, `movement_type`, `quantity`, `reason`) |
 | POST | /inventory/adjustments | record_stock_movements | `{item_id, direction ("in"/"out"), quantity (int > 0), note (1-255, the written reason, required)}`; stored with `reason="adjustment_count"` | 201 `Movement` | 404 ITEM_NOT_FOUND, 409 INVALID_STATE (inactive item), 409 STOCK_TOO_LOW | stock_movement_create (details: `item_id`, `movement_type`, `quantity`, `reason`) |
 
 `purchase_receipt`, `distribution` and `distribution_correction` movements are created only
-by their own flows. `donation_receipt` (IN for in-kind donations, D11) and
-`adjustment_damage` have no endpoint yet (Q14).
+by their own flows. `donation_receipt` (IN for in-kind donations, D11) and `adjustment_damage`
+(OUT) have their own routes above (P1-03, 2026-12-13). A donation can be received more than once
+(one call per item or delivery); only a recorded in-kind donation can be received.
 `Movement` = `{id, item_id, movement_type, quantity, reason, reference_id, note, user_id, created_at}`.
 
 ## Receipts
@@ -384,7 +387,7 @@ cert_login, totp_enroll, totp_enable, totp_login, totp_reset.
 | Q10 | Existing auth, users and health endpoints are not repeated here (their files were outside this task's read list), and D15 changes the `/auth/login` response for admins with TOTP. | Document them in the next pass. |
 | Q11 | The error code names above must match `core/errors.py`, which was not read for this task. | Add any missing code there when the first endpoint uses it. |
 | Q12 | Duplicate beneficiary detection: encrypted `national_id` (random nonce) cannot carry a UNIQUE index. | No duplicate detection. Alternative: an HMAC-SHA256 lookup column under a separate key. |
-| Q13 | The purchases task asks for an optional `donation_id` (must exist and not be void). `purchases` has no such column. Add it (migration, model change) in a later task? | Not built; `donation_id` in a purchase body is 422. A donation's "cancelled" state is `void` in the model. |
-| Q14 | The stock task says adjustments store reason "adjustment", but the model CHECK allows only `adjustment_count` and `adjustment_damage` (no migration in a module task). Also, AGENTS.md section 10 has no `note` parameter on `apply_movement`, but adjustments must store their written reason. | Adjustments are stored as `adjustment_count` for both directions, with the written reason in `note`. `apply_movement` gained an optional keyword `note=None` (existing call shape unchanged); AGENTS.md section 10 should get the same one-word addition. `adjustment_damage` and `donation_receipt` have no endpoint yet. |
+| Q13 | The purchases task asks for an optional `donation_id` (must exist and not be void). `purchases` has no such column. Add it (migration, model change) in a later task? | Built 2026-12-13 (P1-01): migration 0005 adds `purchases.donation_id` (nullable FK, RESTRICT, indexed). A missing or void donation is 422. A donation's "cancelled" state is `void` in the model. |
+| Q14 | The stock task says adjustments store reason "adjustment", but the model CHECK allows only `adjustment_count` and `adjustment_damage` (no migration in a module task). Also, AGENTS.md section 10 has no `note` parameter on `apply_movement`, but adjustments must store their written reason. | Adjustments are stored as `adjustment_count` for both directions, with the written reason in `note`. `apply_movement` gained an optional keyword `note=None` (existing call shape unchanged); AGENTS.md section 10 should get the same one-word addition. `adjustment_damage` and `donation_receipt` got their own routes on 2026-12-13 (P1-03). |
 | Q15 | The receipts task asks for `GET /receipts/{id}/verify`; D9 says verification endpoints are `POST` (they write an audit entry). | Built as `GET` per the task, still audited. Change D9 or the route when the team decides. The receipts list and single-receipt reads are not built yet. nginx `client_max_body_size` must be at least `6m` for `/api/` or uploads near 5 MB are refused by nginx with its own 413. |
 | Q16 | `audit.record` gained an optional keyword `commit=True` (W-02), so `app.seed` can keep its single transaction. The plan's signature `record(db, user_id, action, entity, entity_id, details)` still differs from the code (HANDOFF section 3, point 1). | Code form kept, all callers unchanged; only `app.seed` passes `commit=False`. Update the Implementation Plan to the code form. Other audit decisions (fail-loud on a failed audit write, where the head hash is kept): audit_chain.md, A1 to A5. |

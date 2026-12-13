@@ -36,12 +36,13 @@ def _out(db: Session, purchase) -> dict:
 @router.post("", response_model=PurchaseOut, status_code=201)
 def create(body: PurchaseCreate, db: Session = Depends(get_db), actor: User = Depends(can_manage)):
     purchase = svc.create_purchase(db, body, actor)
-    audit.record(
-        db, "purchase_create", actor_id=actor.id, target=f"purchase:{purchase.id}",
-        details={"supplier_id": purchase.supplier_id,
-                 "total_amount": svc.money_text(purchase.total_amount),
-                 "lines": len(body.items)},
-    )
+    details = {"supplier_id": purchase.supplier_id,
+               "total_amount": svc.money_text(purchase.total_amount),
+               "lines": len(body.items)}
+    if purchase.donation_id is not None:
+        details["donation_id"] = purchase.donation_id
+    audit.record(db, "purchase_create", actor_id=actor.id, target=f"purchase:{purchase.id}",
+                 details=details)
     return _out(db, purchase)
 
 

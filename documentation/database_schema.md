@@ -344,6 +344,7 @@ Owner: Procurement. Append-only: **no** (status moves draft → ordered → rece
 |---|---|---|
 | id | INTEGER | PK |
 | supplier_id | INTEGER | NOT NULL, FK suppliers.id (must be active when created) |
+| donation_id | INTEGER | NULL, FK donations.id ON DELETE RESTRICT, indexed (migration 0005); the donation must not be void when linked |
 | reference_no | VARCHAR(40) | NOT NULL, UNIQUE |
 | status | VARCHAR(10) | NOT NULL, default draft, CHECK in (draft, ordered, received, cancelled) |
 | total_amount | NUMERIC(12,2) | NOT NULL, default 0, CHECK >= 0; server sums quantity × unit_price |

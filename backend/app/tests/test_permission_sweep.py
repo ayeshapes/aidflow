@@ -113,6 +113,8 @@ ROUTE_CAPABILITY: dict[tuple[str, str], str] = {
     ("GET", "/api/receipts/{receipt_id}/file"): "view_purchases",
     ("GET", "/api/inventory/movements"): "view_inventory",
     ("POST", "/api/inventory/adjustments"): "record_stock_movements",
+    ("POST", "/api/inventory/donation-receipts"): "record_stock_movements",
+    ("POST", "/api/inventory/damage"): "record_stock_movements",
     ("GET", "/api/certificates"): "view_certificates",
     ("GET", "/api/certificates/{serial}"): "view_certificates",
     ("POST", "/api/certificates/{serial}/revoke"): "revoke_certificates",

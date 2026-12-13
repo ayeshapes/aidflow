@@ -91,8 +91,8 @@ backend/app/verify_receipts.py receipt hash check (SEC-06)
 backend/app/officer_keys.py    protect an officer key under their login password (python -m app.officer_keys protect)
 backend/app/pki_admin.py       register an officer certificate in the DB: python -m app.pki_admin register
 backend/app/backup.py          backups CLI (W-04): python -m app.backup create|list|latest|verify|decrypt|check
-backend/app/tests/             pytest suite (32 test files; last full Docker run 1427 passed, 2 skipped on 2026-12-13)
-backend/alembic/versions/      0001 users+denylist, 0002 login lockout, 0003 all tables, 0004 distribution 'completed' (next: 0005)
+backend/app/tests/             pytest suite (33 test files; last full Docker run 1487 passed, 2 skipped on 2026-12-13)
+backend/alembic/versions/      0001 users+denylist, 0002 login lockout, 0003 all tables, 0004 distribution 'completed', 0005 purchases.donation_id (next: 0006)
 frontend/src/api/              client.js (apiFetch: the only place that talks to the backend), errors.js
 frontend/src/auth/             AuthContext, ProtectedRoute, permissions.js (mirror of backend
                                table), navigation.js (menu entries)
@@ -212,8 +212,8 @@ on the host). The permission sweep report in documentation/evidence/ is from 202
 | Permission matrix, SEC-01/02/03/11, lockout, permission sweep | Done and tested (pytest: 68 matrix checks, 0 mismatches) |
 | Frontend shell: login, route guards, Users page, Dashboard | Done; plus Donations, Suppliers, Purchases, Inventory, Beneficiaries, Distributions pages |
 | nginx HTTPS | Done; CA-issued certificate via generate_certificates.sh; client_max_body_size 6m on /api/. SEC-10 live run done 2026-12-12 (14 passed, 1 not verifiable) |
-| Schema doc, API contracts, models, migrations 0001 to 0004 | Done (D1-D16 unconfirmed) |
-| Donations, procurement, inventory, receipts | Core backend + pages built and tested. Deactivate routes for donors/suppliers/items built 2026-12-13 (P1-04, `POST /{id}/deactivate` with `{reason}`, `tests/test_deactivate.py`; tests pass in Docker). MISSING: receipt list/get routes and verification columns; endpoints for `donation_receipt` and `adjustment_damage` stock reasons; `purchases.donation_id` (migration 0005) |
+| Schema doc, API contracts, models, migrations 0001 to 0005 | Done (D1-D16 unconfirmed) |
+| Donations, procurement, inventory, receipts | Core backend + pages built and tested. Deactivate routes for donors/suppliers/items built 2026-12-13 (P1-04, `POST /{id}/deactivate` with `{reason}`, `tests/test_deactivate.py`; tests pass in Docker). P1-01 (purchases.donation_id) and P1-03 (`POST /inventory/donation-receipts`, `POST /inventory/damage`) built 2026-12-13, `tests/test_stock_receipts.py`; confirm with `./scripts/dev.sh test`. MISSING: receipt list/get routes and verification columns |
 | Seed script (app.seed), sha256_file helper | Done |
 | Beneficiaries, AES-GCM field encryption | Built and tested: services/crypto.py, register/list/get/assign API, Beneficiaries page. MISSING: PATCH and deactivate (wait for Q6) |
 | Distributions, RSA signatures | Distributions built and tested (S-02). **Signing built and tested in-process 2026-12-12 (S-03, Phase 2 P2-01 to P2-05, P2-07):** `POST /distributions/{id}/signing-payload`, `POST /distributions/{id}/sign` (body `{password}`; server-held officer key encrypted under the officer's login password, `services/officer_keys.py`, `python -m app.officer_keys protect`), `GET /distributions/{id}/acknowledgments`, `POST /acknowledgments/{id}/verify`; completed -> signed, no stock movement; API-level SEC-07 in `tests/test_sec07_api.py`; details in `documentation/signing.md` (D7 revised: key custody server-side). SEC-07 run on the live stack 2026-12-12 with officer field1 (documentation/evidence/SEC-07/live_*). Signing UI on the Distributions page (sign, history, verify; read-only for admin and auditor) tested with mocks; browser walk-through pending. MISSING: corrections (P2-06), second officer, live revocation check |
@@ -238,8 +238,8 @@ users, token_denylist, donors, donations, suppliers, purchases, purchase_items, 
 (quantity_on_hand), receipts (sha256, stored_filename), stock_movements (IN/OUT + reason),
 beneficiaries (encrypted fields, assigned_officer_id), distributions, distribution_items,
 acknowledgments (versioned, signature, certificate_id), certificates (serial, status),
-audit_logs (prev_hash, entry_hash), backups: all exist (migration 0003). Planned change:
-purchases.donation_id (0005).
+audit_logs (prev_hash, entry_hash), backups: all exist (migration 0003). Migration 0005
+(2026-12-13) added purchases.donation_id.
 
 ## 9. Design defaults (change only by team decision, recorded in api_contracts.md)
 
