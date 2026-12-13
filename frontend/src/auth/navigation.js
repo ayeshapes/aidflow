@@ -55,6 +55,20 @@ export const NAV_ITEMS = Object.freeze([
     capability: "verify_distribution_signature",
   },
   {
+    to: "/audit",
+    label: "Audit log",
+    title: "Audit log",
+    description: "See who did what and check that the log has not been changed.",
+    capability: "view_audit_log",
+  },
+  {
+    to: "/certificates",
+    label: "Certificates",
+    title: "Certificates",
+    description: "See officer signing certificates and their status.",
+    capability: "view_certificates",
+  },
+  {
     to: "/backups",
     label: "Backups",
     title: "Backups",

@@ -1,6 +1,8 @@
 import { Route, Routes } from "react-router-dom";
 import ProtectedRoute from "./auth/ProtectedRoute.jsx";
 import Layout from "./components/Layout.jsx";
+import AuditLog from "./pages/AuditLog.jsx";
+import Certificates from "./pages/Certificates.jsx";
 import Backups from "./pages/Backups.jsx";
 import Beneficiaries from "./pages/Beneficiaries.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
@@ -46,6 +48,12 @@ export default function App() {
             <Route path="distributions" element={<Distributions />} />
           </Route>
 
+          <Route element={<ProtectedRoute capability="view_audit_log" />}>
+            <Route path="audit" element={<AuditLog />} />
+          </Route>
+          <Route element={<ProtectedRoute capability="view_certificates" />}>
+            <Route path="certificates" element={<Certificates />} />
+          </Route>
           <Route element={<ProtectedRoute capability="manage_backups" />}>
             <Route path="backups" element={<Backups />} />
           </Route>
