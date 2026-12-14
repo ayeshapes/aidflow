@@ -1,0 +1,5 @@
+SEC-12 timed restore, live stack, backup #2 (1398 of 1398 rows, audit chain intact).
+Run 1 (2026-12-13): 1.048 s
+Run 2 (2026-12-14): 1.363 s
+Run 3 (2026-12-14): 1.487 s
+Median: 1.363 s
