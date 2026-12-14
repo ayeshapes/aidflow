@@ -192,7 +192,7 @@ auditor none. Helpers: OWN_ONLY, is_own_only (permissions.py). Unknown role = no
 
 ## 7. Status
 
-Updated 2026-12-12. "In-process" = pytest on SQLite (also when run inside the Docker backend
+Updated 2026-12-14. "In-process" = pytest on SQLite (also when run inside the Docker backend
 container). "Live stack" = the Docker Compose stack with PostgreSQL behind nginx.
 
 **Docker baseline, 2026-12-12 (Windows, Docker Desktop, Git Bash):** the stack starts (db healthy,
@@ -202,8 +202,8 @@ permission-sweep script tests skip because scripts/ is not mounted in the contai
 checks, 0 mismatches; frontend vitest 214 passed, 3 skipped (14 files). Script tests pass:
 test_check_no_private_keys, test_f02_config, test_a05_config, test_backup_scripts,
 test_generate_certificates; test_check_tls ran with its end-to-end part SKIPPED (no nginx binary
-on the host). The permission sweep report in documentation/evidence/ is from 2026-12-09
-(60 routes, 300 checks, 0 problems) and has not been regenerated since.
+on the host). The permission sweep report in documentation/evidence/ was last regenerated 2026-12-13
+(78 routes, 390 checks, 0 mismatches).
 
 | Area | Status |
 |---|---|
@@ -227,7 +227,7 @@ on the host). The permission sweep report in documentation/evidence/ is from 202
 | Password-cracking lab (LAB-HASH) | In progress: script done, cracking runs NOT YET RUN |
 
 SEC evidence: SEC-01, 02, 03, 11 PASSED (pytest, in-process, rerun inside Docker 2026-12-12);
-SEC-04, SEC-05, SEC-06, SEC-07 pass at app level (in-process), live-stack runs pending;
+SEC-04, SEC-05, SEC-06 pass at app level (in-process), live-stack runs pending; SEC-07 also passed on the live stack;
 SEC-07 live-stack run passed 2026-12-12; SEC-08 passed on local PostgreSQL 16 and on the live stack 2026-12-13;
 SEC-10 live run 2026-12-12: 14 passed, 1 not verifiable (3DES); SEC-12 passed 2026-12-13;
 SEC-09 undefined in the repository.

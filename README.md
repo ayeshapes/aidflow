@@ -204,7 +204,7 @@ Every error, including validation (422) and crashes (500), is returned as
 
 ### Authentication (ticket A-01)
 ```bash
-docker compose run --rm backend alembic upgrade head              # create tables
+./scripts/dev.sh migrate              # create tables
 docker compose run --rm backend python -m app.create_admin <name> # first admin (hidden password prompt)
 ```
 Then `POST /api/auth/login` returns a Bearer token. Passwords need 12+ characters (max 72 bytes).
@@ -231,7 +231,7 @@ User management is under `/api/users` (admin only); there is no delete, only dea
   read `X-Forwarded-For` in application code: any client can forge it.
 - There is no admin "unlock" yet; a lock simply expires after 15 minutes.
 
-Apply the new columns with `docker compose run --rm backend alembic upgrade head`.
+Apply the new columns with `./scripts/dev.sh migrate`.
 
 Never commit `.env` or anything in `secrets/`. Only `.env.example` is committed.
 
