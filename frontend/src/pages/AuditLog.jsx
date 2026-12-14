@@ -11,7 +11,7 @@ const label = "block text-sm font-medium text-slate-700";
 // written by the server and chained by hash.
 export default function AuditLog() {
   const [page, setPage] = useState(1);
-  const [filters, setFilters] = useState({ action: "", outcome: "" });
+  const [filters, setFilters] = useState({ action: "", outcome: "", actor: "", from: "", to: "" });
   const [reload, setReload] = useState(0);
   const [list, setList] = useState({ loading: true });
   const [check, setCheck] = useState(null); // null | {pending} | {result} | {error}
@@ -21,6 +21,10 @@ export default function AuditLog() {
     const query = new URLSearchParams({ page: String(page), page_size: "20" });
     if (filters.action.trim()) query.set("action", filters.action.trim());
     if (filters.outcome) query.set("outcome", filters.outcome);
+    if (Number(filters.actor) >= 1) query.set("actor_id", filters.actor);
+    // Whole days in the viewer's own time zone.
+    if (filters.from) query.set("from", new Date(`${filters.from}T00:00:00`).toISOString());
+    if (filters.to) query.set("to", new Date(`${filters.to}T23:59:59.999`).toISOString());
     apiFetch(`/audit-logs?${query}`)
       .then((data) => !cancelled && setList({ data }))
       .catch((error) => !cancelled && setList({ error }));
@@ -67,7 +71,7 @@ export default function AuditLog() {
             : `Chain broken at entry #${result.first_bad_id}.`}
         </p>
       )}
-      <div className="flex max-w-xl gap-3">
+      <div className="flex max-w-4xl flex-wrap gap-3">
         <div className="flex-1">
           <label htmlFor="audit-action" className={label}>Action (exact name)</label>
           <input id="audit-action" value={filters.action} onChange={setFilter("action")} maxLength={50} className={field} />
@@ -80,6 +84,18 @@ export default function AuditLog() {
             <option value="failure">failure</option>
             <option value="denied">denied</option>
           </select>
+        </div>
+        <div className="w-32">
+          <label htmlFor="audit-actor" className={label}>User number</label>
+          <input id="audit-actor" type="number" min="1" step="1" value={filters.actor} onChange={setFilter("actor")} className={field} />
+        </div>
+        <div className="w-44">
+          <label htmlFor="audit-from" className={label}>From date</label>
+          <input id="audit-from" type="date" value={filters.from} onChange={setFilter("from")} className={field} />
+        </div>
+        <div className="w-44">
+          <label htmlFor="audit-to" className={label}>To date</label>
+          <input id="audit-to" type="date" value={filters.to} onChange={setFilter("to")} className={field} />
         </div>
       </div>
       {list.loading && <p className="text-slate-600">Loading entries...</p>}

@@ -155,6 +155,7 @@ export default function Distributions() {
                       {canSign && d.status === "draft" && <DraftActions distribution={d} onDone={done} />}
                       {canSign && d.status === "completed" && <SignAction id={d.id} onDone={done} />}
                       {d.status === "signed" && <Signatures id={d.id} />}
+                      {canSign && d.status === "signed" && <Correct distribution={d} items={choices.items} onDone={done} />}
                     </td>
                   </tr>
                 ))}
@@ -394,6 +395,99 @@ function Acknowledgment({ ack }) {
       )}
       <ErrorAlert error={error} />
     </div>
+  );
+}
+
+// A correction signs a NEW version; the earlier one is kept. The list sent is the
+// complete corrected one, so quantity 0 takes an item off.
+function Correct({ distribution, items, onDone }) {
+  const id = distribution.id;
+  const [open, setOpen] = useState(false);
+  const [quantities, setQuantities] = useState({});
+  const [extra, setExtra] = useState({ item_id: "", quantity: "" });
+  const [reason, setReason] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState(null);
+  const [pending, setPending] = useState(false);
+  const names = Object.fromEntries(items.map((i) => [i.id, i.name]));
+  const used = new Set(distribution.items.map((li) => li.item_id));
+
+  function start() {
+    setQuantities(Object.fromEntries(distribution.items.map((li) => [li.item_id, String(li.quantity)])));
+    setExtra({ item_id: "", quantity: "" });
+    setReason("");
+    setPassword("");
+    setError(null);
+    setOpen(true);
+  }
+
+  async function submit(event) {
+    event.preventDefault();
+    setError(null);
+    setPending(true);
+    const lines = distribution.items.map((li) => ({ item_id: li.item_id, quantity: Number(quantities[li.item_id]) }));
+    if (extra.item_id) lines.push({ item_id: Number(extra.item_id), quantity: Number(extra.quantity) });
+    try {
+      const ack = await apiFetch(`/distributions/${id}/corrections`, {
+        method: "POST",
+        body: { items: lines.filter((li) => li.quantity > 0), correction_reason: reason, password },
+      });
+      setOpen(false);
+      onDone(`Distribution #${id} corrected (version ${ack.version}).`);
+    } catch (err) {
+      setError(err);
+    } finally {
+      setPassword("");
+      setPending(false);
+    }
+  }
+
+  if (!open) {
+    return (
+      <button className={button} onClick={start} aria-label={`Correct distribution ${id}`}>
+        Correct
+      </button>
+    );
+  }
+  return (
+    <form onSubmit={submit} className="space-y-2" aria-label={`Correct distribution ${id} form`}>
+      {distribution.items.map((li) => (
+        <div key={li.item_id}>
+          <label htmlFor={`fix-${id}-${li.item_id}`} className={label}>
+            {names[li.item_id] ?? `Item ${li.item_id}`} (0 removes it)
+          </label>
+          <input id={`fix-${id}-${li.item_id}`} type="number" min="0" step="1" required className={field}
+            value={quantities[li.item_id] ?? ""}
+            onChange={(e) => setQuantities((q) => ({ ...q, [li.item_id]: e.target.value }))} />
+        </div>
+      ))}
+      <label htmlFor={`add-item-${id}`} className={label}>Add another item (optional)</label>
+      <select id={`add-item-${id}`} className={field} value={extra.item_id}
+        onChange={(e) => setExtra((x) => ({ ...x, item_id: e.target.value }))}>
+        <option value="">None</option>
+        {items.filter((i) => !used.has(i.id)).map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
+      </select>
+      {extra.item_id && (
+        <>
+          <label htmlFor={`add-qty-${id}`} className={label}>Quantity to add</label>
+          <input id={`add-qty-${id}`} type="number" min="1" step="1" required className={field} value={extra.quantity}
+            onChange={(e) => setExtra((x) => ({ ...x, quantity: e.target.value }))} />
+        </>
+      )}
+      <label htmlFor={`fix-reason-${id}`} className={label}>Reason for the correction</label>
+      <input id={`fix-reason-${id}`} required maxLength={255} className={field} value={reason}
+        onChange={(e) => setReason(e.target.value)} />
+      <label htmlFor={`fix-password-${id}`} className={label}>Your login password</label>
+      <input id={`fix-password-${id}`} type="password" autoComplete="current-password" required maxLength={128}
+        className={field} value={password} onChange={(e) => setPassword(e.target.value)} />
+      <ErrorAlert error={error} />
+      <div className="flex gap-2">
+        <button type="submit" className={button} disabled={pending}>
+          {pending ? "Saving..." : "Save correction"}
+        </button>
+        <button type="button" className={button} onClick={() => setOpen(false)}>Back</button>
+      </div>
+    </form>
   );
 }
 
