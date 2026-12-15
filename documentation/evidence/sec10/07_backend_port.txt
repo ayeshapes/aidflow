@@ -1,0 +1,5 @@
+$ curl -sS --connect-timeout 5 --max-time 8 -o /dev/null -w time_connect=%{time_connect} http_code=%{http_code}\n http://127.0.0.1:8000/api/health
+curl: (7) Failed to connect to 127.0.0.1:8000 after 2038 ms: Could not connect to server
+time_connect=0.000000 http_code=000
+[exit code 7]
+

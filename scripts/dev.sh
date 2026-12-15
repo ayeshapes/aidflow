@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Developer helper. Usage: ./scripts/dev.sh {up|down|reset-db|logs|test}
+# Developer helper. Usage: ./scripts/dev.sh {up|down|reset-db|logs|test|migrate}
 set -euo pipefail
 cd "$(dirname "$0")/.."     # always run from the repo root
 
@@ -54,13 +54,22 @@ case "${1:-help}" in
   logs)      # follow logs; optionally name a service: ./scripts/dev.sh logs db
     docker compose logs -f --tail=100 "${@:2}"
     ;;
+  migrate)   # run migrations as the database OWNER, then set the app role's password (P1-07)
+    need_env
+    value() { grep -E "^$1=" .env | tail -n1 | cut -d= -f2- | tr -d '\r"' || true; }
+    export DATABASE_URL APP_DATABASE_URL
+    DATABASE_URL="$(value DATABASE_URL)"
+    APP_DATABASE_URL="$(value APP_DATABASE_URL)"
+    docker compose run --rm -e DATABASE_URL backend alembic upgrade head
+    docker compose run --rm -e DATABASE_URL -e APP_DATABASE_URL backend python -m app.db_role
+    ;;
   test)      # run backend (pytest) and frontend (vitest) tests in throwaway containers
     need_env
     docker compose run --rm backend pytest
     docker compose run --rm frontend npm test
     ;;
   *)
-    echo "Usage: ./scripts/dev.sh {up|down|reset-db|logs|test}"
+    echo "Usage: ./scripts/dev.sh {up|down|reset-db|logs|test|migrate}"
     exit 1
     ;;
 esac

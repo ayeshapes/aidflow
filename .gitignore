@@ -2,3 +2,24 @@
 # (scripts/hash_comparison.py). Never commit synthetic or any other hashes.
 /hash_lab/
 hash_lab/
+
+# ---- Restored (W-01): the uploaded tree's .gitignore had lost these lines. ----
+# Local configuration and every secret. Only .env.example and secrets/README.md are tracked.
+.env
+secrets/*
+!secrets/README.md
+# Key and certificate material anywhere else (CA, server, officer .p12, CSRs, CRLs).
+# Public evidence certificates are saved as .crt by check_tls.sh on purpose.
+*.key
+*.pem
+*.p12
+*.pfx
+*.csr
+*.crl
+ca.pem
+# Python / Node build output
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+node_modules/

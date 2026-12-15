@@ -1,5 +1,5 @@
 """Donors: read needs view_donations, write needs edit_donations. No DELETE route:
-donors are switched off with their status column, never removed."""
+donors are switched off with POST /{id}/deactivate (status column), never removed."""
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
@@ -9,6 +9,7 @@ from app.core.permissions import require_capability
 from app.db.session import get_db
 from app.models import User
 from app.schemas.donor import DonorCreate, DonorOut, DonorUpdate
+from app.schemas.lifecycle import DeactivateRequest
 from app.schemas.pagination import Page
 from app.services import audit
 from app.services import donations as svc
@@ -55,5 +56,18 @@ def update(
     audit.record(
         db, "donor_update", actor_id=actor.id, target=f"donor:{donor.id}",
         details={"fields": fields},  # names only, not the new values
+    )
+    return donor
+
+
+@router.post("/{donor_id}/deactivate", response_model=DonorOut)
+def deactivate(
+    donor_id: int, body: DeactivateRequest,
+    db: Session = Depends(get_db), actor: User = Depends(can_edit),
+):
+    donor = svc.deactivate_donor(db, donor_id)
+    audit.record(
+        db, "donor_deactivate", actor_id=actor.id, target=f"donor:{donor.id}",
+        details={"reason": body.reason},  # the reason only, no contact details
     )
     return donor

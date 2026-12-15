@@ -1,0 +1,19 @@
+$ curl -sk --max-time 15 -o /dev/null -D - -w HTTP_CODE:%{http_code}\n https://127.0.0.1:443/
+HTTP/1.1 200 OK
+Server: nginx
+Date: Sat, 12 Dec 2026 14:21:06 GMT
+Content-Type: text/html
+Content-Length: 561
+Connection: keep-alive
+Vary: Origin
+Cache-Control: no-cache
+Etag: W/"231-SEuDnL3i79tKjTFoXetMyK4JJxg"
+Strict-Transport-Security: max-age=31536000
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: strict-origin-when-cross-origin
+Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' wss://127.0.0.1; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+
+HTTP_CODE:200
+[exit code 0]
+

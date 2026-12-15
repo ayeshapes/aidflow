@@ -16,12 +16,12 @@ import uuid
 from pathlib import Path
 from typing import BinaryIO
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.errors import AppError
-from app.models import Receipt, User
+from app.models import AuditLog, Receipt, User
 from app.models.receipt import MAX_RECEIPT_BYTES
 from app.services import integrity
 from app.services.purchases import get_purchase_or_404
@@ -157,6 +157,48 @@ def file_path_or_404(receipt: Receipt) -> Path:
     if path is None or not path.is_file():
         raise AppError(404, "FILE_MISSING", "The receipt file is missing")
     return path
+
+
+def last_verifications(db: Session, receipt_ids: list[int]) -> dict[int, dict]:
+    """receipt id -> newest receipt_verify audit entry as {verified_at, valid, reason}.
+    Receipts never verified are absent. The audit log is the only record of verifications."""
+    if not receipt_ids:
+        return {}
+    targets = [f"receipt:{i}" for i in receipt_ids]
+    newest = (
+        select(func.max(AuditLog.id))
+        .where(AuditLog.action == "receipt_verify", AuditLog.target.in_(targets))
+        .group_by(AuditLog.target)
+    )
+    out: dict[int, dict] = {}
+    for row in db.scalars(select(AuditLog).where(AuditLog.id.in_(newest))):
+        reason = (row.details or {}).get("reason")
+        out[int(row.target.split(":", 1)[1])] = {
+            "verified_at": row.created_at,
+            "valid": row.outcome == "success",
+            "reason": reason if reason in ("FILE_MISSING", "HASH_MISMATCH") else None,
+        }
+    return out
+
+
+def with_last_verify(db: Session, receipts: list[Receipt]) -> list[dict]:
+    """Receipts as dicts for ReceiptDetailOut, each with its last verify result."""
+    last = last_verifications(db, [r.id for r in receipts])
+    return [
+        {"id": r.id, "purchase_id": r.purchase_id, "original_filename": r.original_filename,
+         "content_type": r.content_type, "size_bytes": r.size_bytes, "sha256": r.sha256,
+         "uploaded_by": r.uploaded_by, "uploaded_at": r.uploaded_at,
+         "last_verify": last.get(r.id)}
+        for r in receipts
+    ]
+
+
+def receipts_of_purchase(db: Session, purchase_id: int) -> list[Receipt]:
+    """Newest first. 404 PURCHASE_NOT_FOUND if there is no such purchase."""
+    get_purchase_or_404(db, purchase_id)
+    return list(db.scalars(
+        select(Receipt).where(Receipt.purchase_id == purchase_id).order_by(Receipt.id.desc())
+    ))
 
 
 def all_receipts_query():

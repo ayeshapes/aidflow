@@ -183,10 +183,12 @@ erDiagram
         int id PK
         int beneficiary_id FK
         int officer_id FK
-        string status "CHECK draft signed cancelled"
+        string status "CHECK draft completed signed cancelled"
         datetime created_at
+        datetime completed_at "nullable"
         datetime signed_at "nullable"
         datetime cancelled_at "nullable"
+        string cancel_reason "nullable"
     }
     distribution_items {
         int id PK
@@ -342,6 +344,7 @@ Owner: Procurement. Append-only: **no** (status moves draft → ordered → rece
 |---|---|---|
 | id | INTEGER | PK |
 | supplier_id | INTEGER | NOT NULL, FK suppliers.id (must be active when created) |
+| donation_id | INTEGER | NULL, FK donations.id ON DELETE RESTRICT, indexed (migration 0005); the donation must not be void when linked |
 | reference_no | VARCHAR(40) | NOT NULL, UNIQUE |
 | status | VARCHAR(10) | NOT NULL, default draft, CHECK in (draft, ordered, received, cancelled) |
 | total_amount | NUMERIC(12,2) | NOT NULL, default 0, CHECK >= 0; server sums quantity × unit_price |
@@ -448,17 +451,19 @@ PII columns hold `encrypt_field(value, context="beneficiaries.<column without _e
 
 ### distributions
 
-Owner: Beneficiaries & distributions. Append-only: **no** (status draft → signed, or draft → cancelled).
+Owner: Beneficiaries & distributions. Append-only: **no** (status draft → completed → signed, or draft → cancelled; `completed` and the two new columns come from migration 0004, ticket S-02).
 
 | Column | Type | Constraints |
 |---|---|---|
 | id | INTEGER | PK |
 | beneficiary_id | INTEGER | NOT NULL, FK beneficiaries.id, indexed |
 | officer_id | INTEGER | NOT NULL, FK users.id, indexed (= creator; used by `can_sign_distribution`) |
-| status | VARCHAR(10) | NOT NULL, default draft, CHECK in (draft, signed, cancelled) |
+| status | VARCHAR(10) | NOT NULL, default draft, CHECK in (draft, completed, signed, cancelled) |
 | created_at | DateTime(tz) | NOT NULL |
+| completed_at | DateTime(tz) | NULL (set when the OUT movements are written) |
 | signed_at | DateTime(tz) | NULL |
 | cancelled_at | DateTime(tz) | NULL |
+| cancel_reason | VARCHAR(255) | NULL (free text; never copied into audit_logs) |
 
 ### distribution_items
 
@@ -549,3 +554,8 @@ Owner: Audit & backups. Append-only: **no** (status running → completed or fai
 | completed_at | DateTime(tz) | NULL |
 
 Restores are not rows here; each restore is an `audit_logs` entry (`backup_restore`).
+
+As built in W-04 (2026-12-09, no migration): a backup row is inserted once, as `completed` or
+`failed`. The plan's `backup_records.duration_seconds`, the SHA-256 of the plaintext dump and the
+per-table row counts are kept in the manifest file next to the backup and in the `backup_create`
+audit entry (decision B4 in [backup_restore.md](backup_restore.md)).

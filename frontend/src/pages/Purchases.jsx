@@ -190,6 +190,7 @@ export default function Purchases() {
                     <th className="p-2">Total</th>
                     <th className="p-2">Ordered on</th>
                     <th className="p-2">Status</th>
+                    <th className="p-2">Receipts</th>
                     {hasActions && <th className="p-2">Actions</th>}
                   </tr>
                 </thead>
@@ -211,6 +212,9 @@ export default function Purchases() {
                       <td className="p-2 text-right">{formatAmount(p.total_amount)} PKR</td>
                       <td className="p-2">{p.ordered_on ?? "-"}</td>
                       <td className="p-2">{p.status}</td>
+                      <td className="p-2">
+                        <PurchaseReceipts purchaseId={p.id} canVerify={canVerify} />
+                      </td>
                       {hasActions && (
                         <td className="space-y-2 p-2">
                           <div className="flex flex-wrap gap-2">
@@ -386,6 +390,59 @@ function ReceiptUploadForm({ purchase, onClose, onUploaded }) {
   );
 }
 
+// Every receipt stored for one purchase, with the last check the server recorded.
+function PurchaseReceipts({ purchaseId, canVerify }) {
+  const [state, setState] = useState(null); // null | {loading} | {rows} | {error}
+
+  async function load() {
+    try {
+      setState({ rows: await apiFetch(`/purchases/${purchaseId}/receipts`) });
+    } catch (error) {
+      setState({ error });
+    }
+  }
+
+  if (!state) {
+    return (
+      <button className={button} onClick={() => { setState({ loading: true }); load(); }}
+        aria-label={`Show receipts of purchase #${purchaseId}`}>
+        Show
+      </button>
+    );
+  }
+  return (
+    <div className="space-y-2">
+      {state.loading && <p>Loading...</p>}
+      <CodeErrorAlert error={state.error} />
+      {state.rows?.length === 0 && <p>No receipts.</p>}
+      {state.rows?.map((r) => (
+        <div key={r.id} className="rounded border border-slate-200 p-2">
+          <p className="break-all">R{r.id}: {r.original_filename}</p>
+          <p className={r.last_verify && !r.last_verify.valid ? "font-semibold text-red-800" : "text-slate-600"}>
+            {r.last_verify
+              ? `${r.last_verify.valid ? "Valid" : "TAMPERED"} when checked ${new Date(r.last_verify.verified_at).toLocaleString()}`
+              : "Never verified"}
+          </p>
+          {canVerify && (
+            <button className={button} aria-label={`Check receipt R${r.id}`}
+              onClick={async () => {
+                try {
+                  await apiFetch(`/receipts/${r.id}/verify`);
+                  await load();
+                } catch (error) {
+                  setState({ error });
+                }
+              }}>
+              Check now
+            </button>
+          )}
+        </div>
+      ))}
+      <button className={button} onClick={() => setState(null)}>Hide</button>
+    </div>
+  );
+}
+
 function ReceiptsTable({ receipts, canVerify }) {
   return (
     <div className="overflow-x-auto">
@@ -480,7 +537,6 @@ export function VerifyResult({ result }) {
   );
 }
 
-// There is no receipt list endpoint yet, so older receipts are verified by id.
 function VerifyByIdForm() {
   const [id, setId] = useState("");
   const [shown, setShown] = useState(null);

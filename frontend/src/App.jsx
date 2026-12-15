@@ -1,7 +1,12 @@
 import { Route, Routes } from "react-router-dom";
 import ProtectedRoute from "./auth/ProtectedRoute.jsx";
 import Layout from "./components/Layout.jsx";
+import AuditLog from "./pages/AuditLog.jsx";
+import Certificates from "./pages/Certificates.jsx";
+import Backups from "./pages/Backups.jsx";
+import Beneficiaries from "./pages/Beneficiaries.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
+import Distributions from "./pages/Distributions.jsx";
 import Donations from "./pages/Donations.jsx";
 import Inventory from "./pages/Inventory.jsx";
 import Login from "./pages/Login.jsx";
@@ -34,6 +39,23 @@ export default function App() {
           </Route>
           <Route element={<ProtectedRoute capability="view_inventory" />}>
             <Route path="inventory" element={<Inventory />} />
+          </Route>
+
+          <Route element={<ProtectedRoute capability="view_beneficiary" />}>
+            <Route path="beneficiaries" element={<Beneficiaries />} />
+          </Route>
+          <Route element={<ProtectedRoute capability="verify_distribution_signature" />}>
+            <Route path="distributions" element={<Distributions />} />
+          </Route>
+
+          <Route element={<ProtectedRoute capability="view_audit_log" />}>
+            <Route path="audit" element={<AuditLog />} />
+          </Route>
+          <Route element={<ProtectedRoute capability="view_certificates" />}>
+            <Route path="certificates" element={<Certificates />} />
+          </Route>
+          <Route element={<ProtectedRoute capability="manage_backups" />}>
+            <Route path="backups" element={<Backups />} />
           </Route>
 
           <Route path="*" element={<NotFound />} />

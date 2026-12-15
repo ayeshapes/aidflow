@@ -18,7 +18,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
-from app.models import InventoryItem, Purchase, PurchaseItem, Supplier, User
+from app.models import Donation, InventoryItem, Purchase, PurchaseItem, Supplier, User
 from app.schemas.purchase import PurchaseCancel, PurchaseCreate, PurchaseLineIn, PurchaseUpdate
 from app.services.items import item_not_found
 from app.services.suppliers import supplier_not_found
@@ -77,6 +77,18 @@ def _add_lines(db: Session, purchase_id: int, lines: list[PurchaseLineIn]) -> No
                             quantity=line.quantity, unit_price=line.unit_price))
 
 
+def _check_donation(db: Session, donation_id: int | None) -> None:
+    """The linked donation must exist and must not be void (open question Q13): 422."""
+    if donation_id is None:
+        return
+    donation = db.scalar(select(Donation).where(Donation.id == donation_id).with_for_update())
+    if donation is None:
+        raise AppError(422, "VALIDATION_ERROR", "Validation failed: donation_id does not exist")
+    if donation.status == "void":
+        raise AppError(422, "VALIDATION_ERROR",
+                       "Validation failed: a void donation cannot be linked to a purchase")
+
+
 def create_purchase(db: Session, data: PurchaseCreate, actor: User) -> Purchase:
     supplier = db.scalar(select(Supplier).where(Supplier.id == data.supplier_id).with_for_update())
     if supplier is None:
@@ -84,11 +96,13 @@ def create_purchase(db: Session, data: PurchaseCreate, actor: User) -> Purchase:
     if supplier.status != "active":
         raise AppError(409, "INVALID_STATE", "An inactive supplier cannot receive purchases")
     _check_items(db, data.items)
+    _check_donation(db, data.donation_id)
     total = compute_total(data.items)
     if db.scalar(select(Purchase.id).where(Purchase.reference_no == data.reference_no)) is not None:
         raise AppError(409, "DUPLICATE", "A purchase with this reference_no already exists")
     purchase = Purchase(
         supplier_id=supplier.id,
+        donation_id=data.donation_id,
         reference_no=data.reference_no,
         status="draft",
         total_amount=total,

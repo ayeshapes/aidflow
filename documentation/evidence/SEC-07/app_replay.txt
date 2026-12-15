@@ -1,0 +1,25 @@
+# signed payload (220 bytes)
+{"beneficiary_id":7,"completed_at":"2026-12-09T10:30:00+00:00","distribution_id":41,"items":[{"item_id":2,"quantity":5},{"item_id":9,"quantity":1}],"officer_id":3,"type":"aidflow.distribution_acknowledgment","version":1}
+# signature (RSA-PSS SHA-256, 384 bytes, base64)
+FNRdnDioFIaDwRlYCkA6X5CWLZiiNRNRUogGcGc8UNfzbaxl86VsJ7KKrNfXL5tqY1Ri+jEV/bjFSWeSrQumeQEyccaKR5uVipcPyT6flbUps8jLHQTv8IBm5/8omQnuPbLBfhJzD66+xPAOST+DR+yRu7zY2yvAj37pt/0sMa809Wc6wa3iwZHIeKyReuDL2Kqh0KFjN4rnphEeHPncnXAQhD3v1ban1qLkBl89vz0+yiSJbA7khLdO/JclKA6H6vqdTlZhSL/cs1Rjkm1YWWnW9YZWWvy4Esq8q3JcJwHnZUMYLd/vmvJcCJM8auljiI11s/OgW5JGeK8pe5FRQ3GUacZ8JcxCxkZ8JF2wGwJ/Y5+aw/FwYJJpaqoxl2ukZl1kSAZ/XQEzle1D28f7UGwGdmkf4fGUI1h92JyTnWTkwyy+bzZOd/rXgg4Ct865GOOuHem8U+ZB1K71hsyTKERXVJ+jAahjVgItm+GjYhGkCDyJIK3sbPJ2NW6Q+ZP3
+
+VALID    1. original acknowledgment, officer A's certificate
+INVALID  2. quantity 5 changed to 50
+INVALID  3. beneficiary 7 changed to 8
+INVALID  4. one line removed
+INVALID  5. one trailing space added to the payload
+INVALID  6. one bit of the signature flipped
+INVALID  7. same payload, signature by officer B, checked with A's certificate
+VALID    8. key order changed (canonical JSON gives the same bytes)
+
+# independent check with openssl (files in /tmp/sec07):
+openssl dgst -sha256 -sigopt rsa_padding_mode:pss -sigopt rsa_pss_saltlen:32 -verify officer_pub.pem -signature ack.sig ack.json
+openssl dgst -sha256 -sigopt rsa_padding_mode:pss -sigopt rsa_pss_saltlen:32 -verify officer_pub.pem -signature ack.sig ack_modified.json
+$ openssl dgst ... ack.json
+Verified OK
+exit code: 0
+$ openssl dgst ... ack_modified.json
+40F70F6B827F0000:error:02000068:rsa routines:RSA_verify_PKCS1_PSS_mgf1:bad signature:../crypto/rsa/rsa_pss.c:132:
+40F70F6B827F0000:error:1C880004:Provider routines:rsa_verify:RSA lib:../providers/implementations/signature/rsa_sig.c:815:
+Verification failure
+exit code: 1

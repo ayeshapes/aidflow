@@ -57,6 +57,18 @@ def update_item(db: Session, item_id: int, data: ItemUpdate) -> tuple[InventoryI
     return item, sorted(changes)
 
 
+def deactivate_item(db: Session, item_id: int) -> InventoryItem:
+    """active -> inactive. Stock on hand is untouched; an inactive item cannot be edited,
+    purchased, distributed or adjusted."""
+    item = get_item_or_404(db, item_id, lock=True)
+    if item.status != "active":
+        raise AppError(409, "INVALID_STATE", "The item is already inactive")
+    item.status = "inactive"
+    db.commit()
+    db.refresh(item)
+    return item
+
+
 def items_query(status: str | None = None, q: str | None = None, low_stock: bool = False):
     stmt = select(InventoryItem)
     if status is not None:

@@ -30,3 +30,20 @@ class ReceiptVerifyOut(BaseModel):
     computed_sha256: str | None
     # None when valid; FILE_MISSING or HASH_MISMATCH otherwise.
     reason: Literal["FILE_MISSING", "HASH_MISMATCH"] | None = None
+
+
+class ReceiptLastVerify(BaseModel):
+    """The newest GET /receipts/{id}/verify result, read from the audit log (no extra
+    columns: the receipts table stays append-only)."""
+
+    verified_at: datetime
+    valid: bool
+    # None when valid; FILE_MISSING or HASH_MISMATCH otherwise.
+    reason: Literal["FILE_MISSING", "HASH_MISMATCH"] | None = None
+
+
+class ReceiptDetailOut(ReceiptOut):
+    """A receipt as listed or fetched: the upload fields plus the last verify result
+    (None if it has never been verified)."""
+
+    last_verify: ReceiptLastVerify | None = None

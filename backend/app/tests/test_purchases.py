@@ -20,7 +20,7 @@ from app.core.security import create_access_token
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
-from app.models import InventoryItem, Purchase, PurchaseItem, Supplier, User
+from app.models import Donation, Donor, InventoryItem, Purchase, PurchaseItem, Supplier, User
 from app.services import audit
 from app.tests.matrix_report import ROLE_ORDER
 
@@ -244,7 +244,10 @@ def _line(item_id=1, quantity=1, unit_price="1.00"):
     {"reference_no": "has space"},
     {"supplier_id": 0},
     {"ordered_on": "not-a-date"},
-    {"donation_id": 1},   # no purchases.donation_id column (see open questions)
+    {"donation_id": 0},
+    {"donation_id": -1},
+    {"donation_id": "1"},
+    {"donation_id": True},
 ])
 def test_create_purchase_invalid_body_is_422(client, Session_, users, audit_spy, change):
     body = {"supplier_id": 1, "reference_no": "PO-BAD", "items": [_line()]}
@@ -499,3 +502,57 @@ def test_cancel_missing_purchase_is_404(client, users):
     r = client.post("/api/purchases/999999/cancel", headers=users[W]["headers"],
                     json={"reason": "x"})
     assert r.status_code == 404
+
+
+# ---------- P1-01: optional donation_id (migration 0005, Q13) ----------
+
+def make_donation(Session_, users, status="recorded") -> int:
+    with Session_() as db:
+        donor = Donor(donor_type="individual", display_name=f"P Donor {next(_n)}",
+                      created_by=users[A]["id"])
+        db.add(donor)
+        db.flush()
+        donation = Donation(donor_id=donor.id, donation_type="cash", amount=Decimal("100.00"),
+                            received_on=date(2026, 12, 1), status=status,
+                            void_reason="Synthetic test" if status == "void" else None,
+                            created_by=users[A]["id"])
+        db.add(donation)
+        db.commit()
+        return donation.id
+
+
+def test_create_purchase_with_donation_links_and_audits(client, Session_, users, audit_spy):
+    donation_id = make_donation(Session_, users)
+    body = new_body(Session_, users, donation_id=donation_id)
+    r = client.post("/api/purchases", headers=users[W]["headers"], json=body)
+    assert r.status_code == 201, r.text
+    assert r.json()["donation_id"] == donation_id
+    assert audit_spy[0]["details"]["donation_id"] == donation_id
+    with Session_() as db:
+        assert db.get(Purchase, r.json()["id"]).donation_id == donation_id
+    got = client.get(f"/api/purchases/{r.json()['id']}", headers=users[W]["headers"])
+    assert got.json()["donation_id"] == donation_id
+
+
+def test_create_purchase_without_donation_has_null_and_no_audit_key(client, Session_, users, audit_spy):
+    r = client.post("/api/purchases", headers=users[W]["headers"], json=new_body(Session_, users))
+    assert r.status_code == 201, r.text
+    assert r.json()["donation_id"] is None
+    assert "donation_id" not in audit_spy[0]["details"]
+
+
+def test_create_purchase_with_void_donation_is_422(client, Session_, users, audit_spy):
+    donation_id = make_donation(Session_, users, status="void")
+    r = client.post("/api/purchases", headers=users[W]["headers"],
+                    json=new_body(Session_, users, donation_id=donation_id))
+    assert r.status_code == 422, r.text
+    assert r.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert audit_spy == []
+
+
+def test_create_purchase_with_missing_donation_is_422(client, Session_, users, audit_spy):
+    r = client.post("/api/purchases", headers=users[W]["headers"],
+                    json=new_body(Session_, users, donation_id=999999))
+    assert r.status_code == 422, r.text
+    assert r.json()["error"]["code"] == "VALIDATION_ERROR"
+    assert audit_spy == []

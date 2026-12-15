@@ -57,6 +57,8 @@ class PurchaseCreate(BaseModel):
     supplier_id: StrictInt = Field(gt=0)
     reference_no: str = Field(min_length=1, max_length=40)
     ordered_on: date | None = None
+    # Optional link to the donation that paid for it; it must exist and must not be void.
+    donation_id: StrictInt | None = Field(default=None, gt=0)
     items: list[PurchaseLineIn] = Field(min_length=1, max_length=MAX_LINES)
 
     _items = field_validator("items")(_unique_lines)
@@ -121,6 +123,7 @@ class PurchaseOut(BaseModel):
 
     id: int
     supplier_id: int
+    donation_id: int | None
     reference_no: str
     status: PurchaseStatus
     total_amount: Decimal

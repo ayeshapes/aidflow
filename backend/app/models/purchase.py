@@ -25,6 +25,10 @@ class Purchase(Base):
     supplier_id: Mapped[int] = mapped_column(
         ForeignKey("suppliers.id", ondelete="RESTRICT"), index=True
     )
+    # Optional: the donation that paid for this purchase (migration 0005). Never a void one.
+    donation_id: Mapped[int | None] = mapped_column(
+        ForeignKey("donations.id", ondelete="RESTRICT"), index=True, default=None
+    )
     reference_no: Mapped[str] = mapped_column(String(40))
     status: Mapped[str] = mapped_column(String(10), default="draft", server_default=text("'draft'"))
     # Computed by the server from the lines (quantity x unit_price), never sent by a client.

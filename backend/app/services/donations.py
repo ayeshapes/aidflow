@@ -62,6 +62,17 @@ def update_donor(db: Session, donor_id: int, data: DonorUpdate) -> tuple[Donor, 
     return donor, sorted(changes)
 
 
+def deactivate_donor(db: Session, donor_id: int) -> Donor:
+    """active -> inactive. An inactive donor cannot be edited or receive new donations."""
+    donor = get_donor_or_404(db, donor_id, lock=True)
+    if donor.status != "active":
+        raise AppError(409, "INVALID_STATE", "The donor is already inactive")
+    donor.status = "inactive"
+    db.commit()
+    db.refresh(donor)
+    return donor
+
+
 def donors_query(status: str | None = None, q: str | None = None):
     stmt = select(Donor)
     if status is not None:

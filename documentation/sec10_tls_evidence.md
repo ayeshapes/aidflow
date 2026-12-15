@@ -10,9 +10,9 @@ when it should be.
 > attach that output.
 
 ## 0. Prepare
-`ca.pem` is the **public** certificate of the CA that issued the server certificate
-(Warisha's root CA certificate, never its key). With the temporary cert, the cert is
-its own CA: `cp secrets/server.crt ca.pem`.
+`ca.pem` is the **public** certificate of the CA that issued the server certificate:
+`secrets/pki/root_ca.crt`, made by `./scripts/generate_certificates.sh init` (never its key).
+With the temporary cert, the cert is its own CA: `cp secrets/server.crt ca.pem`.
 
 ```bash
 ./scripts/dev.sh up        # stack running; nginx on https://localhost
@@ -104,18 +104,23 @@ by the real peer address. Same result on `/`, `/api/` and `/api/docs`.
 ## 5. Swapping in the CA-issued certificate, and `check_tls.sh`
 When the CA-issued server certificate is ready (the stack must be running):
 ```bash
-# 1. Put the files at the paths named by TLS_CERT_PATH / TLS_KEY_PATH in .env
-#    (default ./secrets/server.crt and ./secrets/server.key). Overwrite the temporary pair.
-#    server.crt may be "leaf + intermediate(s)"; the key must be the leaf's key, unencrypted.
-cp <issued-cert.pem> secrets/server.crt
-cp <its-private-key.pem> secrets/server.key && chmod 600 secrets/server.key
+# 1. Create the CA (once) and the nginx certificate. `server` writes leaf + intermediate
+#    and the key to TLS_CERT_PATH / TLS_KEY_PATH (default ./secrets/server.crt / .key),
+#    replacing the temporary self-signed pair. See documentation/pki.md.
+./scripts/generate_certificates.sh init
+./scripts/generate_certificates.sh server
 
 # 2. nginx reads the files only at start, so restart it
 docker compose restart nginx
 
-# 3. Verify. ca.pem = the CA's PUBLIC certificate (never its key)
-./scripts/check_tls.sh ca.pem            # host defaults to localhost; or: ./scripts/check_tls.sh ca.pem <host>
+# 3. Verify against the PUBLIC root certificate (never its key)
+./scripts/check_tls.sh secrets/pki/root_ca.crt      # host defaults to localhost
 ```
+Dry run on a throwaway Docker stack, 2026-12-08 (not the team's evidence run; re-run on your
+machine and attach that output): 14 passed, 1 failed. Check 2 PASSED (issuer `CN=AidFlow
+Intermediate CA`, chains to the root); 4a TLS 1.2 `ECDHE-ECDSA-AES256-GCM-SHA384`, 4b TLS 1.3
+`TLS_AES_256_GCM_SHA384`; 4c/4d/5a refused by the server; 5b COULD NOT VERIFY (stock OpenSSL 3
+has no 3DES, see the note below); 6, 7, 8a, 8b PASS.
 The script prints PASS/FAIL per check and exits 0 only if every check passed:
 
 | # | Check |

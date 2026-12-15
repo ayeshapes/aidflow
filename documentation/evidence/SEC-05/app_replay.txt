@@ -1,0 +1,27 @@
+# SEC-05 register (field officer)
+HTTP 201
+{"id": 1, "full_name": "Synthetic Sec Five Person", "national_id": "00000-0000000-5", "phone": "+92 300 0000005", "address": "House 5, Synthetic Street", "household_size": 4, "region": "Test Region SEC05", "status": "active", "assigned_officer_id": 1, "registered_by": 1, "created_at": "2026-12-10T06:01:43.832841"}
+
+# stored phone_enc before tampering
+v1:4L+fDPEub9HmnzBk/zLoL0TERC8DPSA4Z4GanEec0cV+/A2VFB77j0hmKA==
+
+# tampered: flipped one bit of the first ciphertext byte with raw SQL
+v1:4L+fDPEub9HmnzBk/jLoL0TERC8DPSA4Z4GanEec0cV+/A2VFB77j0hmKA==
+
+LOG ERROR aidflow.beneficiaries: beneficiary 1: phone_enc failed decryption (integrity check)
+# SEC-05 read after tampering (field officer)
+HTTP 500
+{"error": {"code": "DECRYPTION_FAILED", "message": "Stored beneficiary data failed its integrity check"}}
+
+LOG ERROR aidflow.beneficiaries: beneficiary 1: phone_enc failed decryption (integrity check)
+# SEC-05 list after tampering (field officer)
+HTTP 500
+{"error": {"code": "DECRYPTION_FAILED", "message": "Stored beneficiary data failed its integrity check"}}
+
+# newest audit_logs row
+action=beneficiary_view outcome=failure target=beneficiary:1 details={'error': 'DECRYPTION_FAILED'}
+# audit chain: {'valid': True, 'checked': 2, 'first_bad_id': None, 'head_hash': '0e0fecf9feb8a89218499ff6aa41becdbb78f28185551160ede2e9e5e94f5ff6'}
+
+# original token put back
+# SEC-05 read after restoring
+HTTP 200 phone=+92 300 0000005

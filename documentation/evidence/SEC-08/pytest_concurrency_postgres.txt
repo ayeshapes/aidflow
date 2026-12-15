@@ -1,0 +1,2 @@
+app/tests/test_audit.py::test_concurrent_writers_never_chain_from_the_same_row PASSED
+================= 1 passed, 43 deselected, 1 warning in 1.17s ==================

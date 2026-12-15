@@ -116,7 +116,7 @@ describe("purchases page: read-only roles", () => {
     expect(within(row(2)).getByRole("button", { name: "Cancel purchase #2" })).toBeTruthy();
     expect(within(row(3)).queryByRole("button", { name: /Cancel|Order|Receive/ })).toBeNull();
     expect(within(row(3)).getByRole("button", { name: "Attach receipt to purchase #3" })).toBeTruthy();
-    expect(within(row(4)).queryByRole("button")).toBeNull();
+    expect(within(row(4)).queryByRole("button", { name: /Cancel|Order|Receive|Attach/ })).toBeNull(); // only "Show receipts"
   });
 });
 

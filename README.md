@@ -45,7 +45,8 @@ chmod +x scripts/*.sh && ln -sf ../../scripts/check_no_private_keys.sh .git/hook
 # 2. Create your local .env (git-ignored) and replace every CHANGE_ME
 cp .env.example .env
 openssl rand -hex 32     # run once per secret: JWT_SECRET, BACKUP_KEY, POSTGRES_PASSWORD
-openssl rand -base64 32  # FIELD_ENCRYPTION_KEY (Saleha confirms the exact format)
+openssl rand -base64 32  # FIELD_ENCRYPTION_KEY: base64 of exactly 32 bytes (AES-256-GCM);
+                         # the backend refuses to start with any other format
 # Pick a POSTGRES_USER and POSTGRES_DB, then make DATABASE_URL match:
 #   postgresql+psycopg2://<user>:<password>@db:5432/<dbname>
 # The host must stay "db". Never use a shared or remote database.
@@ -60,11 +61,17 @@ nginx is the only way in to the backend. It listens on **443** (port 80 redirect
 needs a server certificate and key at the paths in `.env` (`TLS_CERT_PATH`, `TLS_KEY_PATH`;
 default `./secrets/server.crt` and `./secrets/server.key`), mounted read-only.
 ```bash
-# CA-issued pair not ready yet? Create a TEMPORARY self-signed one (dev only, 30 days):
+# CA-issued certificate (W-01). Root + intermediate CA, then the nginx pair:
+./scripts/generate_certificates.sh init      # asks for a root CA passphrase
+./scripts/generate_certificates.sh server    # writes TLS_CERT_PATH / TLS_KEY_PATH
+./scripts/dev.sh up                          # (already running? docker compose restart nginx)
+./scripts/check_tls.sh secrets/pki/root_ca.crt   # SEC-10
+
+# No CA on this machine? A TEMPORARY self-signed pair still works (dev only, 30 days):
 ./scripts/dev_self_signed_cert.sh
-./scripts/dev.sh up
 ```
-Replace the temporary files with the CA-issued pair as soon as you have it. Config lives in
+Officer certificates, revocation and the CRL: `documentation/pki.md`. nginx accepts request
+bodies up to 6 MB on `/api/` (receipts are 5 MB). Config lives in
 `nginx/` (`aidflow.conf` + `snippets/`); how to prove the TLS setup (SEC-10):
 `documentation/sec10_tls_evidence.md`.
 
@@ -159,6 +166,28 @@ bash scripts/test_a05_config.sh              # nginx / HTTPS rules (A-05)
 # forgets its auth dependency fails it; a deliberately public one goes in PUBLIC_ROUTES there.
 ```
 
+### Audit log (tickets F-06, W-02)
+Every state change writes a row to `audit_logs`, chained with SHA-256 to the row before it.
+Admins and auditors read it at `GET /api/audit-logs` and check it with `POST /api/audit-logs/verify`.
+From the command line (read-only, exit code 1 if a row was altered):
+```bash
+docker compose run --rm backend python -m app.verify_audit
+docker compose run --rm backend python -m app.verify_audit --expect-head <head hash saved earlier>
+```
+Details and limitations: `documentation/audit_chain.md`. SEC-08 steps: `documentation/testing_report.md`.
+
+### Backups and restore check (ticket W-04)
+Needs `BACKUP_KEY` in `.env` (`openssl rand -hex 32`; keep a copy outside this laptop) and a running,
+migrated stack. `--actor` is an admin username.
+```bash
+./scripts/backup.sh --actor admin1          # pg_dump (db container) -> AES-256-GCM -> aidflow_backups volume
+./scripts/backup.sh list
+./scripts/restore.sh --actor admin1         # newest backup -> scratch database -> compare row counts
+bash scripts/test_backup_scripts.sh         # script tests, no Docker needed
+```
+The live database is never changed by `restore.sh`. Design, Git Bash notes and decisions:
+`documentation/backup_restore.md`.
+
 ## Backend layout (`backend/app`)
 | Folder | Purpose |
 |---|---|
@@ -175,7 +204,7 @@ Every error, including validation (422) and crashes (500), is returned as
 
 ### Authentication (ticket A-01)
 ```bash
-docker compose run --rm backend alembic upgrade head              # create tables
+./scripts/dev.sh migrate              # create tables
 docker compose run --rm backend python -m app.create_admin <name> # first admin (hidden password prompt)
 ```
 Then `POST /api/auth/login` returns a Bearer token. Passwords need 12+ characters (max 72 bytes).
@@ -202,7 +231,7 @@ User management is under `/api/users` (admin only); there is no delete, only dea
   read `X-Forwarded-For` in application code: any client can forge it.
 - There is no admin "unlock" yet; a lock simply expires after 15 minutes.
 
-Apply the new columns with `docker compose run --rm backend alembic upgrade head`.
+Apply the new columns with `./scripts/dev.sh migrate`.
 
 Never commit `.env` or anything in `secrets/`. Only `.env.example` is committed.
 

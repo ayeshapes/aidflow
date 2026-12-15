@@ -98,7 +98,7 @@ def _seed_users(db: Session) -> bool:
         db.flush()
         # No password or hash in details.
         audit.record(db, "seed_user_create", actor_id=None, target=name,
-                     details={"role": role.value})
+                     details={"role": role.value}, commit=False)
         print(f"User '{name}' ({role.value}) created.")
     return True
 
@@ -112,14 +112,14 @@ def _seed_demo_data(db: Session) -> None:
             continue
         db.add(Donor(**spec, status="active", created_by=owner_id))
         db.flush()
-        audit.record(db, "seed_donor_create", actor_id=None, target=spec["display_name"])
+        audit.record(db, "seed_donor_create", actor_id=None, target=spec["display_name"], commit=False)
 
     for spec in DEMO_SUPPLIERS:
         if db.scalar(select(Supplier.id).where(Supplier.name == spec["name"])):
             continue
         db.add(Supplier(**spec, status="active", created_by=owner_id))
         db.flush()
-        audit.record(db, "seed_supplier_create", actor_id=None, target=spec["name"])
+        audit.record(db, "seed_supplier_create", actor_id=None, target=spec["name"], commit=False)
 
     for spec in DEMO_ITEMS:
         if db.scalar(select(InventoryItem.id).where(InventoryItem.sku == spec["sku"])):
@@ -127,7 +127,7 @@ def _seed_demo_data(db: Session) -> None:
         # Zero stock: quantity_on_hand changes only through services/stock.apply_movement.
         db.add(InventoryItem(**spec, quantity_on_hand=0, status="active"))
         db.flush()
-        audit.record(db, "seed_inventory_item_create", actor_id=None, target=spec["sku"])
+        audit.record(db, "seed_inventory_item_create", actor_id=None, target=spec["sku"], commit=False)
     print("Demo data present: 3 donors, 3 suppliers, 5 inventory items (zero stock).")
 
 

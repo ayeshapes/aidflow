@@ -49,13 +49,14 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.core.errors import register_error_handlers
+from app.core.errors import AppError, register_error_handlers
 from app.core.permissions import get_current_user, require_capability
 from app.core.security import create_access_token
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
 from app.models import User
+from app.services import backup_api
 from app.tests.matrix_report import ROLE_ORDER
 from app.tests.test_permissions import EXPECTED
 from app.tests.test_security import PUBLIC_ROUTES, enumerate_routes
@@ -85,6 +86,7 @@ ROUTE_CAPABILITY: dict[tuple[str, str], str] = {
     ("GET", "/api/donors"): "view_donations",
     ("GET", "/api/donors/{donor_id}"): "view_donations",
     ("PATCH", "/api/donors/{donor_id}"): "edit_donations",
+    ("POST", "/api/donors/{donor_id}/deactivate"): "edit_donations",
     ("POST", "/api/donations"): "edit_donations",
     ("GET", "/api/donations"): "view_donations",
     ("GET", "/api/donations/{donation_id}"): "view_donations",
@@ -94,10 +96,12 @@ ROUTE_CAPABILITY: dict[tuple[str, str], str] = {
     ("GET", "/api/suppliers"): "view_purchases",
     ("GET", "/api/suppliers/{supplier_id}"): "view_purchases",
     ("PATCH", "/api/suppliers/{supplier_id}"): "manage_procurement",
+    ("POST", "/api/suppliers/{supplier_id}/deactivate"): "manage_procurement",
     ("POST", "/api/items"): "manage_procurement",
     ("GET", "/api/items"): "view_inventory",
     ("GET", "/api/items/{item_id}"): "view_inventory",
     ("PATCH", "/api/items/{item_id}"): "manage_procurement",
+    ("POST", "/api/items/{item_id}/deactivate"): "manage_procurement",
     ("POST", "/api/purchases"): "manage_procurement",
     ("GET", "/api/purchases"): "view_purchases",
     ("GET", "/api/purchases/{purchase_id}"): "view_purchases",
@@ -106,10 +110,40 @@ ROUTE_CAPABILITY: dict[tuple[str, str], str] = {
     ("POST", "/api/purchases/{purchase_id}/cancel"): "manage_procurement",
     ("POST", "/api/purchases/{purchase_id}/receive"): "record_stock_movements",
     ("POST", "/api/purchases/{purchase_id}/receipts"): "manage_procurement",
+    ("GET", "/api/purchases/{purchase_id}/receipts"): "view_purchases",
+    ("GET", "/api/receipts/{receipt_id}"): "view_purchases",
     ("GET", "/api/receipts/{receipt_id}/verify"): "verify_receipt_hash",
     ("GET", "/api/receipts/{receipt_id}/file"): "view_purchases",
     ("GET", "/api/inventory/movements"): "view_inventory",
     ("POST", "/api/inventory/adjustments"): "record_stock_movements",
+    ("POST", "/api/inventory/donation-receipts"): "record_stock_movements",
+    ("POST", "/api/inventory/damage"): "record_stock_movements",
+    ("GET", "/api/certificates"): "view_certificates",
+    ("GET", "/api/certificates/{serial}"): "view_certificates",
+    ("POST", "/api/certificates/{serial}/revoke"): "revoke_certificates",
+    ("POST", "/api/beneficiaries"): "register_beneficiary",
+    ("GET", "/api/beneficiaries"): "view_beneficiary",
+    ("GET", "/api/beneficiaries/{beneficiary_id}"): "view_beneficiary",
+    ("POST", "/api/beneficiaries/{beneficiary_id}/assign"): "assign_beneficiary",
+    ("PATCH", "/api/beneficiaries/{beneficiary_id}"): "register_beneficiary",
+    ("POST", "/api/beneficiaries/{beneficiary_id}/deactivate"): "assign_beneficiary",
+    ("POST", "/api/distributions"): "sign_distribution",
+    ("POST", "/api/distributions/{distribution_id}/corrections"): "sign_distribution",
+    ("GET", "/api/distributions"): "verify_distribution_signature",
+    ("GET", "/api/distributions/{distribution_id}"): "verify_distribution_signature",
+    ("PATCH", "/api/distributions/{distribution_id}"): "sign_distribution",
+    ("POST", "/api/distributions/{distribution_id}/cancel"): "sign_distribution",
+    ("POST", "/api/distributions/{distribution_id}/complete"): "sign_distribution",
+    ("POST", "/api/distributions/{distribution_id}/signing-payload"): "sign_distribution",
+    ("POST", "/api/distributions/{distribution_id}/sign"): "sign_distribution",
+    ("GET", "/api/distributions/{distribution_id}/acknowledgments"): "verify_distribution_signature",
+    ("POST", "/api/acknowledgments/{acknowledgment_id}/verify"): "verify_distribution_signature",
+    ("GET", "/api/audit-logs"): "view_audit_log",
+    ("GET", "/api/backups"): "manage_backups",
+    ("POST", "/api/backups"): "manage_backups",
+    ("POST", "/api/backups/{backup_id}/verify"): "manage_backups",
+    ("POST", "/api/backups/{backup_id}/restore"): "manage_backups",
+    ("POST", "/api/audit-logs/verify"): "view_audit_log",
 }
 
 # capability -> roles that hold it, from the independent matrix literal.
@@ -258,6 +292,13 @@ def run_sweep(target_app: FastAPI | None = None, policy: Policy | None = None) -
 
     previous = dict(target_app.dependency_overrides)
     target_app.dependency_overrides[get_db] = override_db
+    # POST /backups needs no body, so the sweep would start a REAL pg_dump of the live database.
+    real_backup = backup_api.create
+
+    def no_backup(db, actor_id):
+        raise AppError(409, "INVALID_STATE", "no real backup during the sweep")
+
+    backup_api.create = no_backup
     rows: list[Row] = []
     role_checks = 0
     try:
@@ -300,6 +341,7 @@ def run_sweep(target_app: FastAPI | None = None, policy: Policy | None = None) -
                     problems.append(f"{method} {path} ({policy_label}): {problem}")
             rows.append(row)
     finally:
+        backup_api.create = real_backup
         target_app.dependency_overrides.clear()
         target_app.dependency_overrides.update(previous)
         engine.dispose()
@@ -600,11 +642,9 @@ def test_markdown_of_a_failing_sweep_shows_fail_cells_and_problems():
     assert "## Problems" in md and "NOT covered by the permission matrix" in md
 
 
-def test_markdown_lists_matrix_rows_that_no_route_uses_yet(real_report):
-    assert "manage_backups" in real_report.capabilities_without_route
-    assert "view_donations" not in real_report.capabilities_without_route
-    assert "manage_users" not in real_report.capabilities_without_route
-    assert "## Matrix rows with no route yet" in real_report.to_markdown()
+def test_every_matrix_row_now_has_a_route(real_report):
+    assert real_report.capabilities_without_route == []  # backups (I-04) was the last one
+    assert "## Matrix rows with no route yet" not in real_report.to_markdown()
 
 
 # ---------------------------------------------------------------------------

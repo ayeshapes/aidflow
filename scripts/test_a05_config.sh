@@ -58,6 +58,15 @@ bad=$(awk '/^ *location /{inloc=1; inc=0; pp=0} inloc&&/proxy_common\.conf/{inc=
 [ -z "$bad" ] && pass "every proxy_pass location includes proxy_common.conf" || fail "a proxy_pass location lacks proxy_common.conf"
 grep -rn 'proxy_set_header X-SSL' $CONF | grep -v '""' | grep -q . && fail "X-SSL header set to a non-empty value" || pass "no X-SSL header set to a value (until I-03)"
 
+# 5b. Upload size: receipts are up to 5 MB, nginx's default is 1 MB
+awk '/location \/api\/ /{f=1} f&&/client_max_body_size +6m;/{ok=1} f&&/^    }/{f=0} END{exit !ok}' $CONF \
+  && pass "/api/ allows 6m request bodies" || fail "client_max_body_size 6m missing in /api/"
+
+# 5c. PKI mounts (W-03): intermediate read-only, root CA never mounted
+has docker-compose.yml '\./secrets/pki/intermediate:/run/pki/intermediate:ro' && pass "intermediate CA mounted read-only" || fail "intermediate CA mount"
+has docker-compose.yml 'secrets/pki/root' && fail "root CA folder is mounted" || pass "root CA folder is never mounted"
+has docker-compose.yml '\./secrets/pki:' && fail "whole PKI folder mounted" || pass "PKI folder is not mounted as a whole"
+
 # 7. Temporary cert script
 [ -x scripts/dev_self_signed_cert.sh ] && pass "dev_self_signed_cert.sh is executable" || fail "cert script missing/not executable"
 grep -q "TEMPORARY" scripts/dev_self_signed_cert.sh && pass "cert script says TEMPORARY" || fail "cert script not labelled TEMPORARY"

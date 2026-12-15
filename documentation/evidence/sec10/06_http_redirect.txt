@@ -1,0 +1,12 @@
+$ curl -sS --max-time 10 -o /dev/null -D - -w HTTP_CODE:%{http_code}\n http://127.0.0.1:80/api/health
+HTTP/1.1 301 Moved Permanently
+Server: nginx
+Date: Sat, 12 Dec 2026 14:21:04 GMT
+Content-Type: text/html
+Content-Length: 162
+Connection: keep-alive
+Location: https://127.0.0.1/api/health
+
+HTTP_CODE:301
+[exit code 0]
+

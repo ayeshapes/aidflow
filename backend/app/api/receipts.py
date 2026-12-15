@@ -1,6 +1,8 @@
 """Supplier receipts (SEC-06).
 
 POST /purchases/{id}/receipts  manage_procurement   multipart field "file"
+GET  /purchases/{id}/receipts  view_purchases       list, newest first, with last verify result
+GET  /receipts/{id}            view_purchases       one receipt, with last verify result
 GET  /receipts/{id}/verify     verify_receipt_hash  recompute SHA-256, audit result
 GET  /receipts/{id}/file       view_purchases       download as attachment, nosniff
 No DELETE route: receipts are append-only.
@@ -12,7 +14,7 @@ from sqlalchemy.orm import Session
 from app.core.permissions import require_capability
 from app.db.session import get_db
 from app.models import User
-from app.schemas.receipt import ReceiptOut, ReceiptVerifyOut
+from app.schemas.receipt import ReceiptDetailOut, ReceiptOut, ReceiptVerifyOut
 from app.services import audit
 from app.services import receipts as svc
 
@@ -40,6 +42,17 @@ def upload(
                  "size_bytes": receipt.size_bytes, "content_type": receipt.content_type},
     )
     return receipt
+
+
+@router.get("/purchases/{purchase_id}/receipts", response_model=list[ReceiptDetailOut])
+def list_for_purchase(purchase_id: int, db: Session = Depends(get_db), _: User = Depends(can_view)):
+    return svc.with_last_verify(db, svc.receipts_of_purchase(db, purchase_id))
+
+
+@router.get("/receipts/{receipt_id}", response_model=ReceiptDetailOut)
+def get_one(receipt_id: int, db: Session = Depends(get_db), _: User = Depends(can_view)):
+    receipt = svc.get_receipt_or_404(db, receipt_id)
+    return svc.with_last_verify(db, [receipt])[0]
 
 
 @router.get("/receipts/{receipt_id}/verify", response_model=ReceiptVerifyOut)

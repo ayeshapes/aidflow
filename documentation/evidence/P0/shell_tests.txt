@@ -1,0 +1,7 @@
+== scripts/test_a05_config.sh  exit=0  fails=0
+== scripts/test_backup_scripts.sh  exit=0  fails=0
+== scripts/test_check_no_private_keys.sh  exit=0  fails=0
+== scripts/test_check_tls.sh  exit=0  fails=0
+SKIP: nginx binary not installed: end-to-end tests not run
+== scripts/test_f02_config.sh  exit=0  fails=0
+== scripts/test_generate_certificates.sh  exit=0  fails=0

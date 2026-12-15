@@ -1,0 +1,45 @@
+app/tests/test_audit.py::test_first_row_chains_from_genesis_and_each_row_from_the_previous PASSED
+app/tests/test_audit.py::test_entry_hash_is_sha256_of_prev_hash_plus_canonical_entry PASSED
+app/tests/test_audit.py::test_record_commits_so_another_session_sees_the_row PASSED
+app/tests/test_audit.py::test_commit_false_leaves_the_transaction_to_the_caller PASSED
+app/tests/test_audit.py::test_details_are_stored_exactly_as_hashed PASSED
+app/tests/test_audit.py::test_long_values_are_cut_to_the_column_size_and_none_target_is_empty PASSED
+app/tests/test_audit.py::test_unknown_outcome_is_refused_and_nothing_is_written PASSED
+app/tests/test_audit.py::test_record_keeps_the_frozen_call_shape PASSED
+app/tests/test_audit.py::test_empty_chain_is_valid PASSED
+app/tests/test_audit.py::test_intact_chain_verifies_and_reports_the_head PASSED
+app/tests/test_audit.py::test_sec08_altered_audit_row_fails_chain_verification[details-{"sku": "SKU-FAKE"}] PASSED
+app/tests/test_audit.py::test_sec08_altered_audit_row_fails_chain_verification[action-item_update] PASSED
+app/tests/test_audit.py::test_sec08_altered_audit_row_fails_chain_verification[target-item:999] PASSED
+app/tests/test_audit.py::test_sec08_altered_audit_row_fails_chain_verification[outcome-failure] PASSED
+app/tests/test_audit.py::test_sec08_altered_audit_row_fails_chain_verification[actor_id-1] PASSED
+app/tests/test_audit.py::test_sec08_altered_audit_row_fails_chain_verification[created_at-2020-01-01 00:00:00.000000] PASSED
+app/tests/test_audit.py::test_sec08_recomputing_the_altered_rows_own_hash_is_caught_at_the_next_row PASSED
+app/tests/test_audit.py::test_sec08_deleting_a_middle_row_is_detected PASSED
+app/tests/test_audit.py::test_sec08_swapping_two_rows_is_detected PASSED
+app/tests/test_audit.py::test_deleting_rows_from_the_end_is_not_visible_to_the_chain_alone PASSED
+app/tests/test_audit.py::test_a_range_is_checked_from_the_row_before_it PASSED
+app/tests/test_audit.py::test_cli_ok_tampered_and_head_checks PASSED
+app/tests/test_audit.py::test_cli_only_reads PASSED
+app/tests/test_audit.py::test_cli_rejects_a_reversed_range PASSED
+app/tests/test_audit.py::test_list_permissions[admin] PASSED
+app/tests/test_audit.py::test_list_permissions[warehouse] PASSED
+app/tests/test_audit.py::test_list_permissions[field] PASSED
+app/tests/test_audit.py::test_list_permissions[auditor] PASSED
+app/tests/test_audit.py::test_list_permissions[anonymous] PASSED
+app/tests/test_audit.py::test_list_is_newest_first_with_every_field PASSED
+app/tests/test_audit.py::test_list_filters_and_paging PASSED
+app/tests/test_audit.py::test_there_is_no_route_that_changes_or_removes_audit_rows PASSED
+app/tests/test_audit.py::test_verify_permissions[admin] PASSED
+app/tests/test_audit.py::test_verify_permissions[warehouse] PASSED
+app/tests/test_audit.py::test_verify_permissions[field] PASSED
+app/tests/test_audit.py::test_verify_permissions[auditor] PASSED
+app/tests/test_audit.py::test_verify_permissions[anonymous] PASSED
+app/tests/test_audit.py::test_verify_intact_chain_returns_200_and_is_audited_as_success PASSED
+app/tests/test_audit.py::test_sec08_verify_endpoint_reports_tampering_with_200_and_a_failure_entry PASSED
+app/tests/test_audit.py::test_verify_range_and_validation PASSED
+app/tests/test_audit.py::test_login_failure_is_committed_even_though_the_request_fails PASSED
+app/tests/test_audit.py::test_api_calls_build_one_valid_chain PASSED
+app/tests/test_audit.py::test_seed_writes_its_audit_rows_in_its_one_transaction PASSED
+app/tests/test_audit.py::test_concurrent_writers_never_chain_from_the_same_row SKIPPED
+================== 43 passed, 1 skipped, 1 warning in 32.64s ===================
