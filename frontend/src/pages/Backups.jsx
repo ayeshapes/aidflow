@@ -15,6 +15,7 @@ export default function Backups() {
   const [outcome, setOutcome] = useState(null); // { title, ok, lines }
   const [error, setError] = useState(null);
   const [confirmId, setConfirmId] = useState(null);
+  const [typed, setTyped] = useState(""); // filename typed to confirm a test restore
 
   useEffect(() => {
     let cancelled = false;
@@ -33,6 +34,7 @@ export default function Backups() {
     setError(null);
     setOutcome(null);
     setConfirmId(null);
+    setTyped("");
     try {
       setOutcome(describe(await apiFetch(path, { method: "POST", body })));
     } catch (err) {
@@ -126,7 +128,24 @@ export default function Backups() {
                             Verify
                           </button>
                           {confirmId === b.id ? (
-                            <button className={button} onClick={() => restore(b)}>Yes, test-restore #{b.id}</button>
+                            <div className="flex flex-col gap-1">
+                              <label htmlFor={`confirm-${b.id}`} className="text-xs text-slate-600">
+                                Type the file name to confirm
+                              </label>
+                              <input
+                                id={`confirm-${b.id}`}
+                                value={typed}
+                                onChange={(e) => setTyped(e.target.value)}
+                                autoComplete="off"
+                                className="rounded border border-slate-300 p-1 text-xs"
+                              />
+                              <div className="flex gap-2">
+                                <button className={button} disabled={typed !== b.filename || busy !== null} onClick={() => restore(b)}>
+                                  Yes, test-restore #{b.id}
+                                </button>
+                                <button className={button} onClick={() => { setConfirmId(null); setTyped(""); }}>Cancel</button>
+                              </div>
+                            </div>
                           ) : (
                             <button className={button} disabled={busy !== null} onClick={() => setConfirmId(b.id)} aria-label={`Test restore backup ${b.id}`}>
                               Test restore
