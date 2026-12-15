@@ -2,7 +2,14 @@
 
 This is a STATIC check: it follows the calls from each endpoint function through app.* code and
 looks for audit.record. It catches a new route that forgets auditing completely; it does not
-prove that every branch writes a row (the per-route tests check the entries themselves)."""
+prove that every branch writes a row, or that a route writes exactly one (the per-route tests check
+the entries themselves).
+
+KNOWN LIMITATION (decision 2026-12-15, replaces the plan's spy-based test of I-05): a spy test needs a
+valid body and valid state for every one of the state-changing routes, which the permission sweep
+(dummy ids, empty bodies) cannot supply. "Exactly one entry" is therefore proved route by route in the
+feature tests (e.g. test_sec07_api.py, test_backups_api.py, test_deactivate.py) and listed in
+the Limitations section (Phase 9, P9-06)."""
 import ast
 import inspect
 import sys

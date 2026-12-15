@@ -17,7 +17,7 @@ afterEach(() => {
 const ROW = { id: 4, filename: "aidflow_20261213T100000Z.pgdump.enc", status: "completed", size_bytes: 2048, error: null, created_at: "2026-12-13T10:00:00Z" };
 
 describe("backups page", () => {
-  it("test-restores only after a second click and shows the timing", async () => {
+  it("test-restores only after the file name is typed and shows the timing", async () => {
     const user = userEvent.setup();
     signedInAs(USERS.admin, {
       "GET /api/backups": () => json(200, page([ROW])),
@@ -27,7 +27,13 @@ describe("backups page", () => {
     renderApp("/backups");
     await user.click(await screen.findByRole("button", { name: "Test restore backup 4" }));
     expect(callsTo("POST /api/backups/4/restore")).toHaveLength(0);
-    await user.click(screen.getByRole("button", { name: "Yes, test-restore #4" }));
+    const confirm = screen.getByRole("button", { name: "Yes, test-restore #4" });
+    expect(confirm.disabled).toBe(true);
+    await user.type(screen.getByLabelText("Type the file name to confirm"), "wrong.pgdump.enc");
+    expect(confirm.disabled).toBe(true);
+    await user.clear(screen.getByLabelText("Type the file name to confirm"));
+    await user.type(screen.getByLabelText("Type the file name to confirm"), ROW.filename);
+    await user.click(confirm);
     await screen.findByText("Total time: 2.5 s");
     const [, options] = callsTo("POST /api/backups/4/restore")[0];
     expect(JSON.parse(options.body)).toEqual({ confirm: ROW.filename });
