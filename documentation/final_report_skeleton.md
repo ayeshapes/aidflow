@@ -99,6 +99,6 @@ page and in every screenshot caption.
 - A. Traceability table. Source: traceability.md.
 - B. Evidence index. Source: traceability.md "Evidence index".
 - C. Full test entries. Source: testing_report.md.
-- D. How to reproduce (set-up, PKI, tests). Source: README.md; pki.md §3; run_on_your_stack.md.
+- D. How to reproduce (set-up, PKI, tests). Source: README.md; pki.md §3.
 - E. API summary. Source: api_contracts.md.
 - F. Team contributions (if the rubric asks for it).
