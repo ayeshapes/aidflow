@@ -1,0 +1,761 @@
+ Container aidflow-db-1 Running 
+ Container aidflow-db-1 Waiting 
+ Container aidflow-db-1 Healthy 
+ Container aidflow-backend-run-e18d16ac6269 Creating 
+ Container aidflow-backend-run-e18d16ac6269 Created 
+============================= test session starts ==============================
+platform linux -- Python 3.11.18, pytest-9.2.0, pluggy-1.7.0
+rootdir: /app
+configfile: pytest.ini
+testpaths: app/tests
+plugins: anyio-4.16.0
+collected 1588 items
+
+app/tests/test_audit.py ............................................     [  2%]
+app/tests/test_audit_coverage.py ..                                      [  2%]
+app/tests/test_auth.py .......................................           [  5%]
+app/tests/test_backups.py .............................................. [  8%]
+...........................                                              [  9%]
+app/tests/test_backups_api.py ....                                       [ 10%]
+app/tests/test_beneficiaries.py ........................................ [ 12%]
+...................                                                      [ 13%]
+app/tests/test_beneficiary_update.py ................................... [ 16%]
+......                                                                   [ 16%]
+app/tests/test_certificates.py .....................................     [ 18%]
+app/tests/test_corrections.py .....                                      [ 19%]
+app/tests/test_cors.py ....                                              [ 19%]
+app/tests/test_crypto.py ..............................                  [ 21%]
+app/tests/test_deactivate.py ........................................... [ 23%]
+....                                                                     [ 24%]
+app/tests/test_distribution_concurrency.py .                             [ 24%]
+app/tests/test_distributions.py ........................................ [ 26%]
+.............................                                            [ 28%]
+app/tests/test_donations.py ............................................ [ 31%]
+................................................................         [ 35%]
+app/tests/test_errors.py ......                                          [ 35%]
+app/tests/test_goods_receipt.py ...................                      [ 37%]
+app/tests/test_health.py ...                                             [ 37%]
+app/tests/test_integrity.py ........                                     [ 37%]
+app/tests/test_inventory_concurrency.py ...                              [ 37%]
+app/tests/test_items.py ................................................ [ 40%]
+                                                                         [ 40%]
+app/tests/test_login_protection.py .......................               [ 42%]
+app/tests/test_models_constraints.py ................................... [ 44%]
+...........................................                              [ 47%]
+app/tests/test_pagination.py ...........                                 [ 47%]
+app/tests/test_permission_sweep.py ...................ss                 [ 49%]
+app/tests/test_permissions.py .......................................... [ 51%]
+...........................................................              [ 55%]
+app/tests/test_pki.py ......................................             [ 58%]
+app/tests/test_purchases.py ............................................ [ 60%]
+........................................................                 [ 64%]
+app/tests/test_receipt_reads.py .....................                    [ 65%]
+app/tests/test_receipts.py ............................................. [ 68%]
+................                                                         [ 69%]
+app/tests/test_sec05_tampered_ciphertext.py ........................     [ 71%]
+app/tests/test_sec07_api.py ....................................         [ 73%]
+app/tests/test_sec07_signatures.py ..................................... [ 75%]
+.                                                                        [ 75%]
+app/tests/test_sec_02_03_11.py ......................................... [ 78%]
+................                                                         [ 79%]
+app/tests/test_security.py ............................................. [ 82%]
+........................................................................ [ 86%]
+............................                                             [ 88%]
+app/tests/test_seed.py .....................                             [ 89%]
+app/tests/test_stock.py ................................................ [ 92%]
+........................                                                 [ 94%]
+app/tests/test_stock_receipts.py ....................................... [ 96%]
+........                                                                 [ 97%]
+app/tests/test_suppliers.py ............................................ [100%]
+
+=============================== warnings summary ===============================
+../usr/local/lib/python3.11/site-packages/fastapi/testclient.py:1
+  /usr/local/lib/python3.11/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+app/tests/test_models_constraints.py::test_migration_matches_models_and_downgrades
+app/tests/test_models_constraints.py::test_migration_matches_models_and_downgrades
+app/tests/test_models_constraints.py::test_migration_matches_models_and_downgrades
+  /usr/local/lib/python3.11/site-packages/alembic/config.py:604: DeprecationWarning: No path_separator found in configuration; falling back to legacy splitting on spaces, commas, and colons for prepend_sys_path.  Consider adding path_separator=os to Alembic config.
+    util.warn_deprecated(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================== RBAC matrix: observed HTTP status per role ==================
+capability                     admin      warehouse  field      auditor  
+-------------------------------------------------------------------------
+manage_users                   ALLOW 200  deny 403   deny 403   deny 403 
+edit_donations                 ALLOW 200  deny 403   deny 403   deny 403 
+view_donations                 ALLOW 200  ALLOW 200  deny 403   ALLOW 200
+manage_procurement             deny 403   ALLOW 200  deny 403   deny 403 
+view_purchases                 ALLOW 200  ALLOW 200  deny 403   ALLOW 200
+verify_receipt_hash            ALLOW 200  ALLOW 200  deny 403   ALLOW 200
+record_stock_movements         deny 403   ALLOW 200  deny 403   deny 403 
+view_inventory                 ALLOW 200  ALLOW 200  ALLOW 200  ALLOW 200
+register_beneficiary           ALLOW 200  deny 403   ALLOW 200  deny 403 
+assign_beneficiary             ALLOW 200  deny 403   deny 403   deny 403 
+view_beneficiary               ALLOW 200  deny 403   ALLOW 200  ALLOW 200
+sign_distribution              deny 403   deny 403   ALLOW 200  deny 403 
+verify_distribution_signature  ALLOW 200  deny 403   ALLOW 200  ALLOW 200
+view_audit_log                 ALLOW 200  deny 403   deny 403   ALLOW 200
+view_certificates              ALLOW 200  deny 403   ALLOW 200  ALLOW 200
+revoke_certificates            ALLOW 200  deny 403   deny 403   deny 403 
+manage_backups                 ALLOW 200  deny 403   deny 403   deny 403 
+
+68 role/capability checks, 0 mismatches
+=========== 1586 passed, 2 skipped, 4 warnings in 279.93s (0:04:39) ============
+ Image aidflow-frontend Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 503B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 270B 0.0s done
+#2 DONE 0.1s
+
+#3 [internal] load metadata for docker.io/library/node:20
+#3 DONE 6.0s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 63B done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 428.95kB 0.1s done
+#5 DONE 0.1s
+
+#6 [1/5] FROM docker.io/library/node:20@sha256:8f693eaa7e0a8e71560c9a82b55fd54c2ae920a2ba5d2cde28bac7d1c01c9ba5
+#6 resolve docker.io/library/node:20@sha256:8f693eaa7e0a8e71560c9a82b55fd54c2ae920a2ba5d2cde28bac7d1c01c9ba5 0.0s done
+#6 DONE 0.2s
+
+#6 [1/5] FROM docker.io/library/node:20@sha256:8f693eaa7e0a8e71560c9a82b55fd54c2ae920a2ba5d2cde28bac7d1c01c9ba5
+#6 sha256:0b22ec2d9b1a1a0e906e301b5ef08efe7774d5fc001b9cfa08e4e980152a0357 0B / 448B 0.2s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 0B / 48.62MB 0.2s
+#6 sha256:2f2ab6e4eb4619f7b8506c38dc79c8adf77acffb7622bc15ceeabb0fbc73b8a1 0B / 1.25MB 0.2s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 0B / 211.55MB 0.2s
+#6 sha256:0b22ec2d9b1a1a0e906e301b5ef08efe7774d5fc001b9cfa08e4e980152a0357 448B / 448B 0.6s done
+#6 sha256:c83419f4430962505175b565eb8a24aafeaa4d441c0b22234e94c6e8160848ba 0B / 3.32kB 0.2s
+#6 sha256:c83419f4430962505175b565eb8a24aafeaa4d441c0b22234e94c6e8160848ba 3.32kB / 3.32kB 1.1s done
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 0B / 64.40MB 0.2s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 0B / 48.62MB 5.3s
+#6 sha256:2f2ab6e4eb4619f7b8506c38dc79c8adf77acffb7622bc15ceeabb0fbc73b8a1 0B / 1.25MB 5.3s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 0B / 211.55MB 5.3s
+#6 sha256:2f2ab6e4eb4619f7b8506c38dc79c8adf77acffb7622bc15ceeabb0fbc73b8a1 1.05MB / 1.25MB 6.6s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 0B / 64.40MB 5.3s
+#6 sha256:2f2ab6e4eb4619f7b8506c38dc79c8adf77acffb7622bc15ceeabb0fbc73b8a1 1.25MB / 1.25MB 7.2s done
+#6 sha256:e5203b2bfeff92b72e816dc6cbb1f16856f0cd592e521e3c0cfa195a78fe180e 0B / 24.04MB 0.2s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 1.05MB / 48.62MB 10.4s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 1.05MB / 211.55MB 10.4s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 1.05MB / 64.40MB 10.4s
+#6 sha256:e5203b2bfeff92b72e816dc6cbb1f16856f0cd592e521e3c0cfa195a78fe180e 0B / 24.04MB 5.3s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 1.05MB / 48.62MB 15.5s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 1.05MB / 211.55MB 15.5s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 1.05MB / 64.40MB 15.5s
+#6 sha256:e5203b2bfeff92b72e816dc6cbb1f16856f0cd592e521e3c0cfa195a78fe180e 1.05MB / 24.04MB 10.4s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 1.05MB / 48.62MB 20.6s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 2.10MB / 211.55MB 20.6s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 1.05MB / 64.40MB 20.6s
+#6 sha256:e5203b2bfeff92b72e816dc6cbb1f16856f0cd592e521e3c0cfa195a78fe180e 2.10MB / 24.04MB 15.4s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 1.05MB / 48.62MB 25.6s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 2.10MB / 211.55MB 25.6s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 2.10MB / 64.40MB 25.6s
+#6 sha256:e5203b2bfeff92b72e816dc6cbb1f16856f0cd592e521e3c0cfa195a78fe180e 2.10MB / 24.04MB 20.5s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 2.10MB / 48.62MB 30.7s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 3.15MB / 211.55MB 30.7s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 2.10MB / 64.40MB 30.7s
+#6 sha256:e5203b2bfeff92b72e816dc6cbb1f16856f0cd592e521e3c0cfa195a78fe180e 2.10MB / 24.04MB 25.6s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 2.10MB / 48.62MB 35.8s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 3.15MB / 211.55MB 35.8s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 2.10MB / 64.40MB 35.8s
+#6 sha256:e5203b2bfeff92b72e816dc6cbb1f16856f0cd592e521e3c0cfa195a78fe180e 2.10MB / 24.04MB 30.7s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 2.10MB / 48.62MB 40.9s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 4.19MB / 211.55MB 40.9s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 2.10MB / 64.40MB 40.9s
+#6 sha256:e5203b2bfeff92b72e816dc6cbb1f16856f0cd592e521e3c0cfa195a78fe180e 3.15MB / 24.04MB 35.8s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 2.10MB / 48.62MB 46.0s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 5.24MB / 211.55MB 46.0s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 3.15MB / 64.40MB 46.0s
+#6 sha256:e5203b2bfeff92b72e816dc6cbb1f16856f0cd592e521e3c0cfa195a78fe180e 4.19MB / 24.04MB 40.9s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 3.15MB / 48.62MB 51.1s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 5.24MB / 211.55MB 51.1s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 3.15MB / 64.40MB 51.1s
+#6 sha256:e5203b2bfeff92b72e816dc6cbb1f16856f0cd592e521e3c0cfa195a78fe180e 5.24MB / 24.04MB 46.0s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 3.15MB / 48.62MB 56.2s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 5.24MB / 211.55MB 56.2s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 3.15MB / 64.40MB 56.2s
+#6 sha256:e5203b2bfeff92b72e816dc6cbb1f16856f0cd592e521e3c0cfa195a78fe180e 6.29MB / 24.04MB 51.1s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 4.19MB / 48.62MB 61.3s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 6.29MB / 211.55MB 61.3s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 4.19MB / 64.40MB 61.3s
+#6 sha256:e5203b2bfeff92b72e816dc6cbb1f16856f0cd592e521e3c0cfa195a78fe180e 6.29MB / 24.04MB 56.2s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 4.19MB / 48.62MB 66.4s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 6.29MB / 211.55MB 66.4s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 4.19MB / 64.40MB 66.4s
+#6 sha256:e5203b2bfeff92b72e816dc6cbb1f16856f0cd592e521e3c0cfa195a78fe180e 7.34MB / 24.04MB 61.3s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 4.19MB / 48.62MB 71.5s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 7.34MB / 211.55MB 71.5s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 4.19MB / 64.40MB 71.5s
+#6 sha256:e5203b2bfeff92b72e816dc6cbb1f16856f0cd592e521e3c0cfa195a78fe180e 8.39MB / 24.04MB 66.4s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 5.24MB / 48.62MB 76.6s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 7.34MB / 211.55MB 76.6s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 4.19MB / 64.40MB 76.6s
+#6 sha256:e5203b2bfeff92b72e816dc6cbb1f16856f0cd592e521e3c0cfa195a78fe180e 8.39MB / 24.04MB 71.5s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 5.24MB / 48.62MB 81.7s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 8.39MB / 211.55MB 81.7s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 5.24MB / 64.40MB 81.7s
+#6 sha256:e5203b2bfeff92b72e816dc6cbb1f16856f0cd592e521e3c0cfa195a78fe180e 9.44MB / 24.04MB 76.6s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 5.24MB / 48.62MB 86.8s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 8.39MB / 211.55MB 86.8s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 5.24MB / 64.40MB 86.8s
+#6 sha256:e5203b2bfeff92b72e816dc6cbb1f16856f0cd592e521e3c0cfa195a78fe180e 9.44MB / 24.04MB 81.7s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 5.24MB / 48.62MB 91.9s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 8.39MB / 211.55MB 91.9s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 5.24MB / 64.40MB 91.9s
+#6 sha256:e5203b2bfeff92b72e816dc6cbb1f16856f0cd592e521e3c0cfa195a78fe180e 9.44MB / 24.04MB 86.8s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 5.24MB / 48.62MB 97.0s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 8.39MB / 211.55MB 97.0s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 5.24MB / 64.40MB 97.0s
+#6 sha256:e5203b2bfeff92b72e816dc6cbb1f16856f0cd592e521e3c0cfa195a78fe180e 10.49MB / 24.04MB 91.9s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 5.24MB / 48.62MB 102.1s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 9.44MB / 211.55MB 102.1s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 6.29MB / 64.40MB 102.1s
+#6 sha256:e5203b2bfeff92b72e816dc6cbb1f16856f0cd592e521e3c0cfa195a78fe180e 11.53MB / 24.04MB 97.0s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 5.24MB / 48.62MB 107.2s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 10.49MB / 211.55MB 107.2s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 6.29MB / 64.40MB 107.2s
+#6 sha256:e5203b2bfeff92b72e816dc6cbb1f16856f0cd592e521e3c0cfa195a78fe180e 12.58MB / 24.04MB 102.1s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 6.29MB / 48.62MB 112.3s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 11.53MB / 211.55MB 112.3s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 7.34MB / 64.40MB 112.3s
+#6 sha256:e5203b2bfeff92b72e816dc6cbb1f16856f0cd592e521e3c0cfa195a78fe180e 13.63MB / 24.04MB 107.2s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 6.29MB / 48.62MB 117.4s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 12.58MB / 211.55MB 117.4s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 8.39MB / 64.40MB 117.4s
+#6 sha256:e5203b2bfeff92b72e816dc6cbb1f16856f0cd592e521e3c0cfa195a78fe180e 14.68MB / 24.04MB 112.3s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 6.29MB / 48.62MB 122.5s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 13.63MB / 211.55MB 122.5s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 9.44MB / 64.40MB 122.5s
+#6 sha256:e5203b2bfeff92b72e816dc6cbb1f16856f0cd592e521e3c0cfa195a78fe180e 16.78MB / 24.04MB 117.4s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 7.34MB / 48.62MB 127.6s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 13.63MB / 211.55MB 127.6s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 10.49MB / 64.40MB 127.6s
+#6 sha256:e5203b2bfeff92b72e816dc6cbb1f16856f0cd592e521e3c0cfa195a78fe180e 16.78MB / 24.04MB 122.5s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 7.34MB / 48.62MB 132.7s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 14.68MB / 211.55MB 132.7s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 11.53MB / 64.40MB 132.7s
+#6 sha256:e5203b2bfeff92b72e816dc6cbb1f16856f0cd592e521e3c0cfa195a78fe180e 17.83MB / 24.04MB 127.6s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 8.39MB / 48.62MB 137.8s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 15.73MB / 211.55MB 137.8s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 11.53MB / 64.40MB 137.8s
+#6 sha256:e5203b2bfeff92b72e816dc6cbb1f16856f0cd592e521e3c0cfa195a78fe180e 18.87MB / 24.04MB 132.7s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 9.44MB / 48.62MB 142.9s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 17.83MB / 211.55MB 142.9s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 12.58MB / 64.40MB 142.9s
+#6 sha256:e5203b2bfeff92b72e816dc6cbb1f16856f0cd592e521e3c0cfa195a78fe180e 19.92MB / 24.04MB 137.8s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 9.44MB / 48.62MB 148.0s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 17.83MB / 211.55MB 148.0s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 13.63MB / 64.40MB 148.0s
+#6 sha256:e5203b2bfeff92b72e816dc6cbb1f16856f0cd592e521e3c0cfa195a78fe180e 20.97MB / 24.04MB 142.9s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 10.49MB / 48.62MB 153.1s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 18.87MB / 211.55MB 153.1s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 14.68MB / 64.40MB 153.1s
+#6 sha256:e5203b2bfeff92b72e816dc6cbb1f16856f0cd592e521e3c0cfa195a78fe180e 20.97MB / 24.04MB 148.0s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 11.53MB / 48.62MB 158.2s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 19.92MB / 211.55MB 158.2s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 15.73MB / 64.40MB 158.2s
+#6 sha256:e5203b2bfeff92b72e816dc6cbb1f16856f0cd592e521e3c0cfa195a78fe180e 22.02MB / 24.04MB 153.1s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 12.58MB / 48.62MB 163.3s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 20.97MB / 211.55MB 163.3s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 15.73MB / 64.40MB 163.3s
+#6 sha256:e5203b2bfeff92b72e816dc6cbb1f16856f0cd592e521e3c0cfa195a78fe180e 23.07MB / 24.04MB 158.2s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 13.63MB / 48.62MB 168.4s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 22.02MB / 211.55MB 168.4s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 16.78MB / 64.40MB 168.4s
+#6 sha256:e5203b2bfeff92b72e816dc6cbb1f16856f0cd592e521e3c0cfa195a78fe180e 24.04MB / 24.04MB 163.0s done
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 0B / 48.49MB 0.2s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 14.68MB / 48.62MB 173.5s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 23.07MB / 211.55MB 173.5s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 17.83MB / 64.40MB 173.5s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 0B / 48.49MB 5.2s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 14.68MB / 48.62MB 178.6s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 24.12MB / 211.55MB 178.6s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 17.83MB / 64.40MB 178.6s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 0B / 48.49MB 10.3s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 15.73MB / 48.62MB 183.7s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 24.12MB / 211.55MB 183.7s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 18.87MB / 64.40MB 183.7s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 1.05MB / 48.49MB 15.4s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 15.73MB / 48.62MB 188.8s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 25.17MB / 211.55MB 188.8s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 18.87MB / 64.40MB 188.8s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 1.05MB / 48.49MB 20.5s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 16.78MB / 48.62MB 193.9s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 25.17MB / 211.55MB 193.9s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 19.92MB / 64.40MB 193.9s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 2.10MB / 48.49MB 25.6s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 17.83MB / 48.62MB 199.0s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 25.17MB / 211.55MB 199.0s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 20.97MB / 64.40MB 199.0s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 3.15MB / 48.49MB 30.7s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 17.83MB / 48.62MB 204.1s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 26.21MB / 211.55MB 204.1s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 20.97MB / 64.40MB 204.1s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 3.15MB / 48.49MB 35.8s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 18.87MB / 48.62MB 209.2s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 26.21MB / 211.55MB 209.2s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 20.97MB / 64.40MB 209.2s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 3.15MB / 48.49MB 40.9s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 18.87MB / 48.62MB 214.3s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 26.21MB / 211.55MB 214.3s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 20.97MB / 64.40MB 214.3s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 4.19MB / 48.49MB 46.0s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 18.87MB / 48.62MB 219.4s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 26.21MB / 211.55MB 219.4s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 22.02MB / 64.40MB 219.4s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 4.19MB / 48.49MB 51.1s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 18.87MB / 48.62MB 224.5s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 26.21MB / 211.55MB 224.5s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 22.02MB / 64.40MB 224.5s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 4.19MB / 48.49MB 56.2s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 18.87MB / 48.62MB 229.6s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 27.26MB / 211.55MB 229.6s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 22.02MB / 64.40MB 229.6s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 4.19MB / 48.49MB 61.3s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 19.92MB / 48.62MB 234.7s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 27.26MB / 211.55MB 234.7s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 22.02MB / 64.40MB 234.7s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 5.24MB / 48.49MB 66.4s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 19.92MB / 48.62MB 239.8s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 27.26MB / 211.55MB 239.8s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 23.07MB / 64.40MB 239.8s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 5.24MB / 48.49MB 71.5s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 19.92MB / 48.62MB 244.9s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 27.26MB / 211.55MB 244.9s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 23.07MB / 64.40MB 244.9s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 5.24MB / 48.49MB 76.6s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 19.92MB / 48.62MB 250.0s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 27.26MB / 211.55MB 250.0s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 23.07MB / 64.40MB 250.0s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 5.24MB / 48.49MB 81.7s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 19.92MB / 48.62MB 255.1s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 28.31MB / 211.55MB 255.1s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 23.07MB / 64.40MB 255.1s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 6.29MB / 48.49MB 86.8s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 19.92MB / 48.62MB 260.2s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 28.31MB / 211.55MB 260.2s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 23.07MB / 64.40MB 260.2s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 6.29MB / 48.49MB 91.9s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 20.97MB / 48.62MB 265.3s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 28.31MB / 211.55MB 265.3s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 24.12MB / 64.40MB 265.3s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 6.29MB / 48.49MB 97.0s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 20.97MB / 48.62MB 270.4s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 28.31MB / 211.55MB 270.4s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 24.12MB / 64.40MB 270.4s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 7.34MB / 48.49MB 102.1s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 22.02MB / 48.62MB 275.5s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 28.31MB / 211.55MB 275.5s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 25.17MB / 64.40MB 275.5s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 8.39MB / 48.49MB 107.2s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 22.02MB / 48.62MB 280.6s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 29.36MB / 211.55MB 280.6s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 25.17MB / 64.40MB 280.6s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 8.39MB / 48.49MB 112.3s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 23.07MB / 48.62MB 285.7s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 29.36MB / 211.55MB 285.7s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 25.17MB / 64.40MB 285.7s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 9.44MB / 48.49MB 117.4s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 23.07MB / 48.62MB 290.8s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 29.36MB / 211.55MB 290.8s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 26.21MB / 64.40MB 290.8s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 9.44MB / 48.49MB 122.5s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 24.12MB / 48.62MB 295.9s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 30.41MB / 211.55MB 295.9s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 26.21MB / 64.40MB 295.9s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 10.49MB / 48.49MB 127.6s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 24.12MB / 48.62MB 301.0s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 30.41MB / 211.55MB 301.0s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 26.21MB / 64.40MB 301.0s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 10.49MB / 48.49MB 132.7s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 24.12MB / 48.62MB 306.1s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 30.41MB / 211.55MB 306.1s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 26.21MB / 64.40MB 306.1s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 10.49MB / 48.49MB 137.8s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 25.17MB / 48.62MB 311.2s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 30.41MB / 211.55MB 311.2s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 27.26MB / 64.40MB 311.2s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 11.53MB / 48.49MB 142.9s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 26.21MB / 48.62MB 316.3s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 31.46MB / 211.55MB 316.3s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 27.26MB / 64.40MB 316.3s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 12.58MB / 48.49MB 148.0s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 27.26MB / 48.62MB 321.4s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 31.46MB / 211.55MB 321.4s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 27.26MB / 64.40MB 321.4s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 12.58MB / 48.49MB 153.1s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 27.26MB / 48.62MB 326.5s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 31.46MB / 211.55MB 326.5s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 27.26MB / 64.40MB 326.5s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 13.63MB / 48.49MB 158.2s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 28.31MB / 48.62MB 331.6s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 32.51MB / 211.55MB 331.6s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 28.31MB / 64.40MB 331.6s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 14.68MB / 48.49MB 163.3s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 29.36MB / 48.62MB 336.7s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 33.55MB / 211.55MB 336.7s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 29.36MB / 64.40MB 336.7s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 15.73MB / 48.49MB 168.4s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 30.41MB / 48.62MB 341.8s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 33.55MB / 211.55MB 341.8s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 29.36MB / 64.40MB 341.8s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 15.73MB / 48.49MB 173.5s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 31.46MB / 48.62MB 346.9s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 34.60MB / 211.55MB 346.9s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 30.41MB / 64.40MB 346.9s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 16.78MB / 48.49MB 178.6s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 32.51MB / 48.62MB 352.0s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 35.65MB / 211.55MB 352.0s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 30.41MB / 64.40MB 352.0s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 17.83MB / 48.49MB 183.7s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 33.55MB / 48.62MB 357.1s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 36.70MB / 211.55MB 357.1s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 31.46MB / 64.40MB 357.1s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 18.87MB / 48.49MB 188.8s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 34.60MB / 48.62MB 362.2s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 37.75MB / 211.55MB 362.2s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 32.51MB / 64.40MB 362.2s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 19.92MB / 48.49MB 193.9s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 35.65MB / 48.62MB 367.3s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 37.75MB / 211.55MB 367.3s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 32.51MB / 64.40MB 367.3s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 19.92MB / 48.49MB 199.0s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 35.65MB / 48.62MB 372.4s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 38.80MB / 211.55MB 372.4s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 33.55MB / 64.40MB 372.4s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 19.92MB / 48.49MB 204.1s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 35.65MB / 48.62MB 377.5s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 38.80MB / 211.55MB 377.5s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 33.55MB / 64.40MB 377.5s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 20.97MB / 48.49MB 209.2s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 36.70MB / 48.62MB 382.6s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 38.80MB / 211.55MB 382.6s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 34.60MB / 64.40MB 382.6s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 20.97MB / 48.49MB 214.3s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 37.75MB / 48.62MB 387.7s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 39.85MB / 211.55MB 387.7s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 34.60MB / 64.40MB 387.7s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 22.02MB / 48.49MB 219.4s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 37.75MB / 48.62MB 392.8s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 39.85MB / 211.55MB 392.8s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 35.65MB / 64.40MB 392.8s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 23.07MB / 48.49MB 224.5s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 38.80MB / 48.62MB 397.9s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 40.89MB / 211.55MB 397.9s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 35.65MB / 64.40MB 397.9s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 23.07MB / 48.49MB 229.6s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 38.80MB / 48.62MB 403.0s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 40.89MB / 211.55MB 403.0s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 36.70MB / 64.40MB 403.0s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 24.12MB / 48.49MB 234.7s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 39.85MB / 48.62MB 408.1s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 41.94MB / 211.55MB 408.1s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 36.70MB / 64.40MB 408.1s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 24.12MB / 48.49MB 239.8s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 39.85MB / 48.62MB 413.2s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 41.94MB / 211.55MB 413.2s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 36.70MB / 64.40MB 413.2s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 25.17MB / 48.49MB 244.9s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 40.89MB / 48.62MB 418.3s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 42.99MB / 211.55MB 418.3s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 37.75MB / 64.40MB 418.3s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 25.17MB / 48.49MB 250.0s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 40.89MB / 48.62MB 423.4s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 42.99MB / 211.55MB 423.4s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 38.80MB / 64.40MB 423.4s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 26.21MB / 48.49MB 255.1s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 41.94MB / 48.62MB 428.5s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 42.99MB / 211.55MB 428.5s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 38.80MB / 64.40MB 428.5s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 26.21MB / 48.49MB 260.2s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 41.94MB / 48.62MB 433.6s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 42.99MB / 211.55MB 433.6s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 38.80MB / 64.40MB 433.6s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 26.21MB / 48.49MB 265.3s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 41.94MB / 48.62MB 438.7s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 44.04MB / 211.55MB 438.7s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 38.80MB / 64.40MB 438.7s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 27.26MB / 48.49MB 270.4s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 41.94MB / 48.62MB 443.8s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 44.04MB / 211.55MB 443.8s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 38.80MB / 64.40MB 443.8s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 27.26MB / 48.49MB 275.5s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 42.99MB / 48.62MB 448.9s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 44.04MB / 211.55MB 448.9s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 39.85MB / 64.40MB 448.9s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 27.26MB / 48.49MB 280.6s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 42.99MB / 48.62MB 454.0s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 45.09MB / 211.55MB 454.0s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 39.85MB / 64.40MB 454.0s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 28.31MB / 48.49MB 285.7s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 44.04MB / 48.62MB 459.1s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 45.09MB / 211.55MB 459.1s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 39.85MB / 64.40MB 459.1s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 29.36MB / 48.49MB 290.8s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 44.04MB / 48.62MB 464.2s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 46.14MB / 211.55MB 464.2s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 40.89MB / 64.40MB 464.2s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 29.36MB / 48.49MB 295.9s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 45.09MB / 48.62MB 469.3s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 46.14MB / 211.55MB 469.3s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 40.89MB / 64.40MB 469.3s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 30.41MB / 48.49MB 301.0s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 45.09MB / 48.62MB 474.4s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 47.19MB / 211.55MB 474.4s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 41.94MB / 64.40MB 474.4s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 31.46MB / 48.49MB 306.1s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 46.14MB / 48.62MB 479.5s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 48.23MB / 211.55MB 479.5s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 42.99MB / 64.40MB 479.5s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 31.46MB / 48.49MB 311.2s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 47.19MB / 48.62MB 484.6s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 49.28MB / 211.55MB 484.6s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 44.04MB / 64.40MB 484.6s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 32.51MB / 48.49MB 316.3s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 48.23MB / 48.62MB 489.7s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 50.33MB / 211.55MB 489.7s
+#6 sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 48.62MB / 48.62MB 491.2s done
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 45.09MB / 64.40MB 489.7s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 34.60MB / 48.49MB 321.4s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 52.43MB / 211.55MB 494.8s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 47.19MB / 64.40MB 494.8s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 35.65MB / 48.49MB 326.5s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 52.43MB / 211.55MB 499.9s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 48.23MB / 64.40MB 499.9s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 36.70MB / 48.49MB 331.6s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 54.53MB / 211.55MB 505.0s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 49.28MB / 64.40MB 505.0s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 37.75MB / 48.49MB 336.7s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 55.57MB / 211.55MB 510.1s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 50.33MB / 64.40MB 510.1s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 38.80MB / 48.49MB 341.8s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 56.62MB / 211.55MB 515.2s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 50.33MB / 64.40MB 515.2s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 38.80MB / 48.49MB 346.9s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 57.67MB / 211.55MB 520.3s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 51.38MB / 64.40MB 520.3s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 40.89MB / 48.49MB 352.0s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 58.72MB / 211.55MB 525.4s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 52.43MB / 64.40MB 525.4s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 41.94MB / 48.49MB 357.1s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 59.77MB / 211.55MB 530.5s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 53.48MB / 64.40MB 530.5s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 42.99MB / 48.49MB 362.2s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 60.82MB / 211.55MB 535.6s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 54.53MB / 64.40MB 535.6s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 44.04MB / 48.49MB 367.3s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 61.87MB / 211.55MB 540.7s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 55.57MB / 64.40MB 540.7s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 45.09MB / 48.49MB 372.4s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 62.91MB / 211.55MB 545.8s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 56.62MB / 64.40MB 545.8s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 46.14MB / 48.49MB 377.5s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 65.01MB / 211.55MB 550.9s
+#6 sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 48.49MB / 48.49MB 381.5s done
+#6 extracting sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 58.72MB / 64.40MB 550.9s
+#6 extracting sha256:db53381ee51f9e43304e236099ba097ae1b33ae41a8007e0b6319992eb55fd00 1.6s done
+#6 extracting sha256:e5203b2bfeff92b72e816dc6cbb1f16856f0cd592e521e3c0cfa195a78fe180e
+#6 extracting sha256:e5203b2bfeff92b72e816dc6cbb1f16856f0cd592e521e3c0cfa195a78fe180e 0.7s done
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 67.11MB / 211.55MB 556.0s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 60.82MB / 64.40MB 556.1s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 68.16MB / 211.55MB 561.1s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 62.91MB / 64.40MB 561.2s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 70.25MB / 211.55MB 566.2s
+#6 sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 64.40MB / 64.40MB 564.7s done
+#6 extracting sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa
+#6 extracting sha256:8fcda2b4d7993820b00c5488d173051e76d01ba6b85620617ba77001b0f9e2fa 2.1s done
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 72.35MB / 211.55MB 571.3s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 76.55MB / 211.55MB 576.4s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 79.69MB / 211.55MB 581.5s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 82.84MB / 211.55MB 586.6s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 87.03MB / 211.55MB 591.7s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 90.18MB / 211.55MB 596.8s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 91.23MB / 211.55MB 601.9s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 95.42MB / 211.55MB 607.0s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 97.52MB / 211.55MB 612.1s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 98.57MB / 211.55MB 617.2s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 100.66MB / 211.55MB 622.3s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 102.76MB / 211.55MB 627.4s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 105.91MB / 211.55MB 632.5s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 108.00MB / 211.55MB 637.6s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 111.15MB / 211.55MB 642.7s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 114.29MB / 211.55MB 647.8s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 115.34MB / 211.55MB 652.9s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 118.49MB / 211.55MB 658.0s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 125.83MB / 211.55MB 663.1s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 131.07MB / 211.55MB 668.2s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 137.36MB / 211.55MB 673.3s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 143.65MB / 211.55MB 678.4s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 146.80MB / 211.55MB 683.5s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 149.95MB / 211.55MB 688.6s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 155.19MB / 211.55MB 693.7s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 159.38MB / 211.55MB 698.8s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 162.53MB / 211.55MB 703.9s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 168.82MB / 211.55MB 709.0s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 175.11MB / 211.55MB 714.1s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 180.36MB / 211.55MB 719.2s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 183.50MB / 211.55MB 724.3s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 186.65MB / 211.55MB 729.4s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 189.79MB / 211.55MB 734.5s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 192.94MB / 211.55MB 739.6s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 196.08MB / 211.55MB 744.7s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 200.28MB / 211.55MB 749.8s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 203.42MB / 211.55MB 754.9s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 205.52MB / 211.55MB 760.0s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 207.62MB / 211.55MB 765.1s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 209.72MB / 211.55MB 770.2s
+#6 sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 211.55MB / 211.55MB 772.4s done
+#6 extracting sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9
+#6 extracting sha256:2933ecab0f11302fd71f29aa83ad2904683246f7a8320ad0dc3a60b23f05fee9 3.2s done
+#6 DONE 775.9s
+
+#6 [1/5] FROM docker.io/library/node:20@sha256:8f693eaa7e0a8e71560c9a82b55fd54c2ae920a2ba5d2cde28bac7d1c01c9ba5
+#6 extracting sha256:c83419f4430962505175b565eb8a24aafeaa4d441c0b22234e94c6e8160848ba 0.0s done
+#6 extracting sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0
+#6 extracting sha256:76e6b8204a89d20e7915fdc9a98ff33cb65fd7ce44ecf5a84b6cfca4bdb3d6d0 1.1s done
+#6 DONE 777.0s
+
+#6 [1/5] FROM docker.io/library/node:20@sha256:8f693eaa7e0a8e71560c9a82b55fd54c2ae920a2ba5d2cde28bac7d1c01c9ba5
+#6 extracting sha256:2f2ab6e4eb4619f7b8506c38dc79c8adf77acffb7622bc15ceeabb0fbc73b8a1 0.0s done
+#6 extracting sha256:0b22ec2d9b1a1a0e906e301b5ef08efe7774d5fc001b9cfa08e4e980152a0357 0.0s done
+#6 DONE 777.1s
+
+#7 [2/5] WORKDIR /app
+#7 DONE 0.2s
+
+#8 [3/5] COPY package*.json ./
+#8 DONE 0.0s
+
+#9 [4/5] RUN npm install
+#9 5.413 npm warn deprecated whatwg-encoding@3.1.1: Use @exodus/bytes instead for a more spec-conformant and faster implementation
+#9 42.47 
+#9 42.47 added 229 packages, and audited 230 packages in 42s
+#9 42.47 
+#9 42.47 46 packages are looking for funding
+#9 42.47   run `npm fund` for details
+#9 42.51 
+#9 42.51 8 vulnerabilities (4 moderate, 1 high, 3 critical)
+#9 42.51 
+#9 42.51 To address all issues (including breaking changes), run:
+#9 42.51   npm audit fix --force
+#9 42.51 
+#9 42.51 Run `npm audit` for details.
+#9 42.51 npm notice
+#9 42.51 npm notice New major version of npm available! 10.8.2 -> 12.2.3
+#9 42.51 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+#9 42.51 npm notice To update run: npm install -g npm@12.2.3
+#9 42.51 npm notice
+#9 DONE 42.6s
+
+#10 [5/5] COPY . .
+#10 DONE 0.1s
+
+#11 exporting to image
+#11 exporting layers
+#11 exporting layers 5.2s done
+#11 exporting manifest sha256:dcdcc5545f5cfd894f446dbf4eefb4644e774d3ac629f3a0858ea641b1327d5b 0.0s done
+#11 exporting config sha256:24080cdc74801b8329a26efc1a7de7f98154096e965f817033248d47d60c142f 0.0s done
+#11 exporting attestation manifest sha256:e90bba61848fe86259e410830289a81b2cd2b48ef12ef8c63dfc09a9cd753d64 0.0s done
+#11 exporting manifest list sha256:d53f1f7334378c07e4b4eb96cac1470211a61ffc851c938b52ba70ef43f380a1 done
+#11 naming to docker.io/library/aidflow-frontend:latest done
+#11 unpacking to docker.io/library/aidflow-frontend:latest
+#11 unpacking to docker.io/library/aidflow-frontend:latest 2.0s done
+#11 DONE 7.4s
+
+#12 resolving provenance for metadata file
+#12 DONE 0.0s
+ Image aidflow-frontend Built 
+ Container aidflow-frontend-run-ae4dba971912 Creating 
+ Container aidflow-frontend-run-ae4dba971912 Created 
+
+> aidflow-frontend@0.0.0 test
+> vitest run
+
+
+ RUN  v2.1.9 /app
+
+ ✓ src/pages/Dashboard.test.jsx (16 tests) 1206ms
+ ✓ src/pages/PlanGaps.test.jsx (3 tests) 1739ms
+   ✓ plan items P3-02, P5-01, P1-02 > sends a correction with the complete list, dropping quantity 0 1401ms
+ ✓ src/pages/Suppliers.test.jsx (11 tests) 1986ms
+   ✓ suppliers list > loads from GET /api/suppliers with paging and shows each supplier 359ms
+   ✓ suppliers list > paginates with the server 316ms
+   ✓ create supplier (manage_procurement) > POSTs the supplier, leaves out empty optional fields, confirms and refreshes 497ms
+ ✓ src/App.test.jsx (14 tests) 2589ms
+   ✓ login > logs in, stores the token, and returns the person to the page they wanted 435ms
+ ✓ src/pages/Login.test.jsx (8 tests) 2624ms
+   ✓ login errors > 401: shows the backend message under an authentication title, no Retry-After 729ms
+   ✓ login errors > 429: shows the backend message and how long to wait (Retry-After) 307ms
+   ✓ session expiry > after expiry, signing in again returns to the page the person was on 451ms
+   ✓ session expiry > does not put the token anywhere except sessionStorage 341ms
+ ✓ src/api/client.test.js (18 tests) 91ms
+ ✓ src/pages/Beneficiaries.test.jsx (12 tests) 2718ms
+   ✓ beneficiaries list > loads from GET /api/beneficiaries with paging and shows a field officer full details 388ms
+   ✓ beneficiaries list > sends region and status filters to the server and resets to page 1 577ms
+   ✓ registering > a field officer registers with no officer field; only filled fields are sent 489ms
+   ✓ registering > an admin may pick an officer, and the server's 422 is shown 390ms
+ ✓ src/auth/permissions.test.js (9 tests) 24ms
+ ✓ src/api/errors.test.js (11 tests) 12ms
+ ✓ src/pages/Distributions.test.jsx (15 tests) 3711ms
+   ✓ distributions page > lists the officer's distributions with beneficiary and item names 444ms
+   ✓ distributions page > creates a draft with several lines 724ms
+   ✓ distributions page > shows the server's 409 when a draft asks for more than is in stock 304ms
+   ✓ distributions page > cancels a draft with a reason 390ms
+ ✓ src/wiring.test.js (8 tests | 3 skipped) 762ms
+   ✓ the token is not stored anywhere new > only AuthContext touches storage, and only sessionStorage 330ms
+ ✓ src/pages/AuditCertificates.test.jsx (3 tests) 674ms
+   ✓ audit log page > lists entries and reports a broken chain 361ms
+ ✓ src/pages/Backups.test.jsx (2 tests) 1501ms
+   ✓ backups page > test-restores only after the file name is typed and shows the timing 1468ms
+ ✓ src/pages/Users.test.jsx (21 tests) 5691ms
+   ✓ users list > loads from GET /api/users with the token and shows each user 656ms
+   ✓ users list > paginates with the server: Next and Previous request the right page 438ms
+   ✓ create user > POSTs username, password and role, confirms, clears the form and refreshes the list 705ms
+   ✓ create user > 409: shows the duplicate-username message and keeps the username for correction 399ms
+   ✓ create user > 422: shows the validation message from the server 325ms
+   ✓ create user > 403: says the role does not allow it 328ms
+   ✓ create user > 401: ends the session and returns to /login 342ms
+ ✓ src/pages/Donations.test.jsx (22 tests) 6398ms
+   ✓ donations page: lists > loads donors and donations from the API with paging parameters 527ms
+   ✓ donations page: lists > shows amounts with two decimals and the currency; in-kind has no amount 365ms
+   ✓ donations page: create donor (edit_donations) > POSTs the donor, leaves out empty optional fields, confirms and refreshes 732ms
+   ✓ donations page: create donor (edit_donations) > shows the server's validation message as received and keeps the input 338ms
+   ✓ donations page: create donation (edit_donations) > POSTs a cash donation with the amount as a string and refreshes the list 332ms
+   ✓ donations page: create donation (edit_donations) > sends an in-kind donation with a description and no amount 343ms
+   ✓ donations page: cancel (edit_donations) > asks for confirmation inside the page, then POSTs the reason and updates the row 749ms
+   ✓ donations page: cancel (edit_donations) > 409: shows the server's message and keeps the row as it was 430ms
+   ✓ donations page: cancel (edit_donations) > 403 on cancel shows the message in place 355ms
+ ✓ src/pages/Inventory.test.jsx (19 tests) 6459ms
+   ✓ inventory page: stock and movements > shows stock and movement history to admin 639ms
+   ✓ inventory page: adjustment (warehouse) > records an adjustment and reloads stock and movements 595ms
+   ✓ inventory page: adjustment (warehouse) > sends direction in for an increase 331ms
+   ✓ inventory page: adjustment (warehouse) > explains STOCK_TOO_LOW and keeps the form filled in 359ms
+   ✓ inventory page: adjustment (warehouse) > shows the server's 404 ITEM_NOT_FOUND message 394ms
+   ✓ inventory page: adjustment (warehouse) > shows the server's 409 INVALID_STATE message 835ms
+   ✓ inventory page: adjustment (warehouse) > shows the server's 422 VALIDATION_ERROR message 922ms
+   ✓ inventory page: adjustment (warehouse) > shows a server 403 on the adjustment as an error 572ms
+ ✓ src/pages/Purchases.test.jsx (36 tests) 9276ms
+   ✓ purchases page: list > shows the purchases to admin with paging parameters 696ms
+   ✓ purchases page: list > shows the purchases to warehouse with paging parameters 425ms
+   ✓ purchases page: read-only roles > warehouse sees each action only where the status allows it 505ms
+   ✓ purchases page: create draft > sends the lines with the price as a string and shows the server total 805ms
+   ✓ purchases page: create draft > can remove a line but never the last one 307ms
+   ✓ purchases page: create draft > shows the server's error message 441ms
+   ✓ purchases page: order, cancel, receive > orders a draft and updates the row 409ms
+   ✓ purchases page: order, cancel, receive > cancels only with a reason 858ms
+   ✓ purchases page: order, cancel, receive > receives an ordered purchase (warehouse) 312ms
+
+ Test Files  17 passed (17)
+      Tests  225 passed | 3 skipped (228)
+   Start at  10:27:16
+   Duration  14.21s (transform 5.15s, setup 0ms, collect 36.02s, tests 47.46s, environment 14.07s, prepare 4.38s)
+

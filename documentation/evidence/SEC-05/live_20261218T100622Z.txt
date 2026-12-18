@@ -1,0 +1,50 @@
+SEC-05 live run, 20261218T100622Z UTC, host DESKTOP-DLFKBHN, commit bc28503
+ Container aidflow-db-1 Running 
+ Container aidflow-db-1 Waiting 
+ Container aidflow-db-1 Healthy 
+ Container aidflow-backend-run-7d000383227b Creating 
+ Container aidflow-backend-run-7d000383227b Created 
+/usr/local/lib/python3.11/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+# SEC-05 live: a tampered ciphertext is refused, logged, and restored
+# register
+HTTP 201
+{"id": 2, "full_name": "Synthetic Sec Five 100632", "national_id": "00000-0000000-5", "phone": "+92 300 0000005", "address": "House 5, Synthetic Street", "household_size": 4, "region": "Test Region SEC05", "status": "active", "assigned_officer_id": 3, "registered_by": 3, "created_at": "2026-12-18T10:06:32.829672Z"}
+
+# saved original phone_enc: v1:NYjUDhJ0vntSQF+0iXmS1jev7Zk...
+
+# tampered: flipped one bit of the first ciphertext byte with raw SQL
+
+beneficiary 2: phone_enc failed decryption (integrity check)
+# read after tampering
+HTTP 500
+{"error": {"code": "DECRYPTION_FAILED", "message": "Stored beneficiary data failed its integrity check"}}
+
+CHECK PASS: tampered record is refused
+   expected: HTTP 500/422 with DECRYPTION_FAILED, no plaintext
+   actual:   HTTP 500
+
+# newest audit row for the record: action=beneficiary_view outcome=failure details={'error': 'DECRYPTION_FAILED'}
+
+CHECK PASS: failure audited
+   expected: beneficiary_view outcome=failure DECRYPTION_FAILED
+   actual:   beneficiary_view failure {'error': 'DECRYPTION_FAILED'}
+
+# audit chain: {'valid': True, 'checked': 4, 'first_bad_id': None, 'head_hash': '43dd0c5e5d85b195799cc3fe1adfcca8eed3da331efd1ae9f971fb755a156f65'}
+
+# original token put back
+CHECK PASS: stored token equals the saved one
+   expected: identical
+   actual:   identical
+
+# read after restoring
+HTTP 200
+{"id": 2, "full_name": "Synthetic Sec Five 100632", "national_id": "00000-0000000-5", "phone": "+92 300 0000005", "address": "House 5, Synthetic Street", "household_size": 4, "region": "Test Region SEC05", "status": "active", "assigned_officer_id": 3, "registered_by": 3, "created_at": "2026-12-18T10:06:32.829672Z"}
+
+CHECK PASS: record reads normally again
+   expected: HTTP 200, phone returned
+   actual:   200
+
+# throwaway users deactivated: [3]
+RESULT SEC-05: 4 passed, 0 failed -> PASS
+Database: postgresql+psycopg2://aidflow_app:***@db:5432/aidflow  (in-process API calls inside the backend container; not through nginx)

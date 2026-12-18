@@ -5,7 +5,7 @@ distributions, with strong security controls. Course project for CS-353
 Information Security, NUST SEECS.
 
 **Stack:** FastAPI + SQLAlchemy + Alembic + PostgreSQL 16, React + Vite + Tailwind,
-Docker Compose, nginx (HTTPS/mTLS), pytest.
+Docker Compose, nginx (HTTPS), pytest.
 **Roles:** admin, warehouse, field, auditor.
 
 ## Repository layout
@@ -13,7 +13,7 @@ Docker Compose, nginx (HTTPS/mTLS), pytest.
 |---|---|
 | `backend/` | FastAPI application, migrations, tests |
 | `frontend/` | React + Vite app |
-| `nginx/` | Reverse proxy config (HTTPS/mTLS) |
+| `nginx/` | Reverse proxy config (HTTPS) |
 | `scripts/` | Helper scripts (dev commands, key check, backups) |
 | `documentation/` | Reports, Access Control Policy |
 | `secrets/` | Local keys and certificates (git-ignored, see its README) |

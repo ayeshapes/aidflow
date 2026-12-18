@@ -120,7 +120,7 @@ These are not weaknesses in the system, but a reader of the project documents wi
 | L-47 | `documentation/testing_report.md` summary rows for SEC-04, 05, 06, 08 and 12 read "NOT YET RUN". | `AGENTS.md` section 7 records SEC-08 live (2026-12-13) and SEC-12 (2026-12-13, three runs in `documentation/evidence/SEC-12/three_runs.txt`). | Confirmed. The table needs refreshing. |
 | L-48 | `documentation/risk/risk_register.csv` R05 says "no backup built yet"; the asset register and risk register call the key `BACKUP_ENCRYPTION_KEY`. | Backups are built; the key is `BACKUP_KEY` (`.env.example`). | Confirmed |
 | L-49 | `documentation/audit_chain.md` limitation 3 says the restricted database role "is not in the repository yet" and limitation 4 says the restore entry is "not built yet". | Migration `0006` and `backend/app/db_role.py` exist; backups and restore entries exist. | Confirmed |
-| L-50 | `README.md` (lines 8 and 16) describes nginx as "HTTPS/mTLS". | mTLS is not built (L-01). | Confirmed |
+| L-50 | `README.md` (lines 8 and 16) describes nginx as "HTTPS/mTLS". | mTLS is not built (L-01). | Fixed 2026-12-18 (README now says HTTPS) |
 | L-51 | `.github/pull_request_template.md` asks for role checks "(`require_roles`)". | Endpoints must use `require_capability` and may not name roles (`backend/app/tests/test_permissions.py::test_endpoints_do_not_hard_code_roles`, as cited in the Access Control Policy). | Confirmed (template text); test name not re-read here |
 | L-52 | `documentation/risk/` scores and "mitigation" columns are draft starting values. | `AGENTS.md` section 7: "In progress: draft". | Confirmed |
 
@@ -142,3 +142,12 @@ These are not weaknesses in the system, but a reader of the project documents wi
     re-run.
 10. **Risk column:** the match to R01 to R10 is the nearest entry, not an official link, and the risk
     scores themselves are starting values.
+
+## 9. Final state on 2026-12-18: evidence not run on the live stack
+
+- SEC-04, SEC-05 and SEC-06 were run on 2026-12-18 inside the backend container against the real PostgreSQL database (`scripts/run_live_evidence.sh`, files `documentation/evidence/SEC-0N/live_*.txt`). They call the API in-process; they do not go through nginx and HTTPS.
+- SEC-09 (revocation check with `openssl verify -crl_check`) was not run on a live stack.
+- The two timed clean-database runs (`reset_demo.sh`) and the screen-recorded end-to-end run were not done; no reset script exists.
+- The forged-header script (`scripts/test_forged_headers.sh`) was not run against nginx on 2026-12-18.
+- Phase 6 (nginx client certificates, certificate login) and Phase 7 (second factor) were cut on 2026-12-18 (demo and submission 2026-12-21); see L-01.
+- The final test run (1586 backend, 225 frontend tests passed) used a fresh database created on 2026-12-18; the earlier CA and certificates are not on this machine.

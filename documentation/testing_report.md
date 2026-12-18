@@ -10,10 +10,10 @@ Date of run: 2026-11-27. Scope: SEC-01, SEC-02, SEC-03, SEC-11 (plus the support
 | SEC-02 | Field-officer token against admin endpoints returns 403 | PASS |
 | SEC-03 | users table holds only bcrypt hashes, no plaintext | PASS |
 | SEC-11 | Six rapid bad logins return 429 | PASS |
-| SEC-06 | Receipt SHA-256 stored at upload detects a changed file | NOT YET RUN (Docker stack); app-level checks pass, see section |
+| SEC-06 | Receipt SHA-256 stored at upload detects a changed file | PASS on the live PostgreSQL stack (2026-12-18): 6 passed, 0 failed -> PASS; documentation/evidence/SEC-06/live_20261218T100622Z.txt |
 | SEC-10 | TLS with the CA-issued certificate (check_tls.sh) | DRY RUN ONLY: 14/15 on a throwaway stack 2026-12-08 (5b needs a 3DES-capable OpenSSL); team run pending, see sec10_tls_evidence.md and pki.md |
-| SEC-04 | Beneficiary PII encrypted at rest; a field officer sees only their own beneficiaries | NOT YET RUN (Docker stack); app-level checks pass (2026-12-08), see section |
-| SEC-05 | Tampered beneficiary ciphertext is refused (500 DECRYPTION_FAILED), logged and audited | NOT YET RUN (Docker stack); app-level checks pass (2026-12-10), see section |
+| SEC-04 | Beneficiary PII encrypted at rest; a field officer sees only their own beneficiaries | PASS on the live PostgreSQL stack (2026-12-18): 6 passed, 0 failed -> PASS; documentation/evidence/SEC-04/live_20261218T100622Z.txt |
+| SEC-05 | Tampered beneficiary ciphertext is refused (500 DECRYPTION_FAILED), logged and audited | PASS on the live PostgreSQL stack (2026-12-18): 4 passed, 0 failed -> PASS; documentation/evidence/SEC-05/live_20261218T100622Z.txt |
 | SEC-07 | A modified signed distribution acknowledgment fails RSA-PSS verification | PASS at app level (2026-12-10, signing primitives + replay + openssl); API run waits on S-03, see section |
 | SEC-08 | An altered audit row fails hash-chain verification | NOT YET RUN (Docker stack); passed on local PostgreSQL 16 and in-process (2026-12-09), see section |
 | SEC-12 | Encrypted backup restore (timed) | NOT YET RUN (Rabia, I-04/R-05). W-04 groundwork passed on a Linux Docker stack 2026-12-09: backup, scratch restore, row counts match, tampering refused; see "W-04 backup and restore" below |
@@ -345,7 +345,7 @@ FAILED app/tests/test_sec_02_03_11.py::test_sec11_six_rapid_bad_logins_return_42
 | **Steps** | 1. As warehouse, upload a small PDF to `POST /api/purchases/{id}/receipts`. 2. As auditor, `GET /api/receipts/{rid}/verify`. 3. Change one byte of the stored file inside the volume. 4. Verify again. 5. Run `python -m app.verify_receipts`. |
 | **Expected result** | Step 1: `201` with `sha256` and `size_bytes`; the file in `/data/receipts` has a 32-hex-character server name. Step 2: `valid: true`, stored = computed. Step 4: `200`, `valid: false`, `reason: HASH_MISMATCH`, computed hash differs; an audit record `receipt_verify` with `outcome=failure`. Step 5: line `TAMPERED receipt=<rid>`, exit code `1`. |
 | **Actual result (Docker stack)** | Not run: Docker was not available in the environment that built this feature. |
-| **Pass / Fail** | **NOT YET RUN** (Docker stack). App-level checks below passed. |
+| **Pass / Fail** | **PASS** on the live PostgreSQL stack (2026-12-18): 6 passed, 0 failed -> PASS. Evidence: `documentation/evidence/SEC-06/live_20261218T100622Z.txt`. |
 | **Date** | 2026-12-05 (app-level checks only) |
 | **Tester** | App-level run by the assistant. Team member to repeat on the stack and initial: ________ |
 
@@ -421,7 +421,7 @@ exit code: 1
 | **Steps** | 1. As `field1`, `POST /api/beneficiaries` with a synthetic person. 2. In psql, `SELECT full_name_enc, national_id_enc, phone_enc, address_enc FROM beneficiaries WHERE id = <id>;` 3. As `field2`, `GET /api/beneficiaries/<id>`. 4. As `field2`, `GET /api/beneficiaries`. 5. As `field1`, `GET /api/beneficiaries/<id>`. 6. As admin and as auditor, `GET /api/beneficiaries/<id>`. |
 | **Expected result** | Step 1: `201`, `assigned_officer_id` = field1, full values returned. Step 2: every column starts with `v1:`; the submitted values appear nowhere. Step 3: `404 BENEFICIARY_NOT_FOUND`, the same body as for id 999999. Step 4: the row is not listed. Step 5: `200` with full values, and a `beneficiary_view` audit entry. Step 6: admin sees masked values (last 4 characters), auditor sees `null` for all four PII fields. |
 | **Actual result (Docker stack)** | Not run: Docker was not available in the environment that built this feature. |
-| **Pass / Fail** | **NOT YET RUN** (Docker stack). App-level checks below passed. |
+| **Pass / Fail** | **PASS** on the live PostgreSQL stack (2026-12-18): 6 passed, 0 failed -> PASS. Evidence: `documentation/evidence/SEC-04/live_20261218T100622Z.txt`. |
 | **Date** | 2026-12-08 (app-level checks only) |
 | **Tester** | App-level run by the assistant. Team member to repeat on the stack and initial: ________ |
 
@@ -459,7 +459,7 @@ curl -sk https://localhost/api/beneficiaries -H "Authorization: Bearer <token-f2
 | **Steps** | 1. As `field1`, `POST /api/beneficiaries` with a synthetic person; note `<id>`. 2. In psql, save the token: `SELECT phone_enc FROM beneficiaries WHERE id = <id>;` 3. Change one character of the token inside the base64 part (not the `v1:` prefix): `UPDATE beneficiaries SET phone_enc = <changed token> WHERE id = <id>;` 4. As `field1`, `GET /api/beneficiaries/<id>`. 5. As `field1`, `GET /api/beneficiaries`. 6. `docker compose logs backend` and, as auditor, `GET /api/audit-logs?page_size=3`. 7. Put the saved token back and repeat step 4. |
 | **Expected result** | Step 4 and 5: `500` with body `{"error":{"code":"DECRYPTION_FAILED","message":"Stored beneficiary data failed its integrity check"}}`; no name, phone or token in the body. Step 6: log line `beneficiary <id>: phone_enc failed decryption (integrity check)`; newest audit row `beneficiary_view`, `outcome=failure`, `details={"error":"DECRYPTION_FAILED"}`. Step 7: `200` with the original phone. |
 | **Actual result (Docker stack)** | Not run: Docker was not available in the environment that built these tests. |
-| **Pass / Fail** | **NOT YET RUN** (Docker stack). App-level checks below passed. |
+| **Pass / Fail** | **PASS** on the live PostgreSQL stack (2026-12-18): 4 passed, 0 failed -> PASS. Evidence: `documentation/evidence/SEC-05/live_20261218T100622Z.txt`. |
 | **Date** | 2026-12-10 (app-level checks only) |
 | **Tester** | App-level run by the assistant. Team member to repeat on the stack and initial: ________ |
 
@@ -627,3 +627,15 @@ Evidence: [evidence/distribution_concurrency.md](evidence/distribution_concurren
   units, exactly 10 succeed. Passed on local PostgreSQL 16; Docker stack run pending.
 - Migration 0004 was checked on SQLite (model/migration drift test, downgrade to 0002 and up again)
   and on PostgreSQL 16 (upgrade, downgrade to 0003, upgrade).
+
+
+## Final test run, 2026-12-18
+
+Command: `./scripts/dev.sh test` on the Docker stack, output in `documentation/evidence/final_test_run.txt`.
+
+| Suite | Result |
+|---|---|
+| Backend pytest | 1586 passed, 2 skipped, 4 warnings (4 min 40 s) |
+| Frontend vitest | 225 passed, 3 skipped (17 test files) |
+
+SEC-04, SEC-05 and SEC-06 were run in-process inside the backend container against the real PostgreSQL database (not through nginx/HTTPS); each tampers with data and restores it.
