@@ -23,7 +23,7 @@ Validation (the script exits with status 1 and writes no image if any fails):
     is not marked "(planned)", i.e. a security test that exists;
   - ids are unique.
 
-The scores in the register are starting values for the team to confirm.
+The scores in the register are final scores proposed 2026-12-15, for the team to confirm.
 """
 from __future__ import annotations
 
@@ -226,7 +226,7 @@ def render(risks: list[Risk], which: str, out_path: Path) -> None:
 
     title = "before controls" if which == "before" else "after controls"
     ax.set_title(f"AidFlow risk heatmap, {title}\n"
-                 "Starting values, team to confirm (score = L x I)",
+                 "Final scores proposed 2026-12-15 (score = L x I)",
                  fontsize=11, loc="left")
     handles = [Patch(facecolor=BAND_COLOURS[n], label=label) for n, label in
                (("Low", "Low 1-4"), ("Medium", "Medium 5-9"),

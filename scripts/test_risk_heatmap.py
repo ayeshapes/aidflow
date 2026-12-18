@@ -162,11 +162,11 @@ def test_committed_register_is_valid():
         assert any(e.startswith("SEC-") for e in risk.evidence)
 
 
-def test_committed_register_is_labelled_as_starting_values():
+def test_committed_register_is_labelled_as_proposed_final_scores():
     with REGISTER.open(newline="", encoding="utf-8") as fh:
         rows = list(csv.DictReader(fh))
     for row in rows:
-        assert row["status"] == "starting values, team to confirm"
+        assert row["status"] == "final score proposed 2026-12-15"
         for col in ("L_before_why", "I_before_why", "L_after_why", "I_after_why"):
             assert row[col].strip(), f"{row['id']} has no {col}"
 

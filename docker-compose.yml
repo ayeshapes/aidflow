@@ -110,6 +110,22 @@ services:
         read_only: true
         bind:
           create_host_path: false
+      # mTLS (Phase 6 / I-03): PUBLIC files only, read-only. ca_chain.crt = intermediate + root
+      # certificates (no keys); the CRL folder is the one the backend rewrites on revoke, mounted
+      # as a folder so a reload sees the replaced crl_bundle.pem. Both are made by
+      # ./scripts/generate_certificates.sh init; without them nginx does not start.
+      - type: bind
+        source: ./secrets/pki/ca_chain.crt
+        target: /etc/nginx/pki/ca_chain.crt
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./secrets/pki/crl
+        target: /etc/nginx/pki/crl
+        read_only: true
+        bind:
+          create_host_path: false
 
 volumes:
   aidflow_pgdata:
