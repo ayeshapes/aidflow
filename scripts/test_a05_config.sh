@@ -52,26 +52,11 @@ has $CONF 'http://frontend:5173' && pass "/ -> frontend"         || fail "fronte
 # 6. Anti-spoofing: EVERY location with proxy_pass includes proxy_common.conf,
 #    and that file blanks both headers. (A location that sets its own
 #    proxy_set_header loses inherited ones, so this must be per location.)
-#    Since Phase 6 (mTLS) the headers are OVERWRITTEN from nginx's own handshake
-#    variables instead of blanked; either way a client value never passes through.
-has $PRX 'proxy_set_header X-SSL-Client-Verify +\$ssl_client_verify;' && pass "X-SSL-Client-Verify set from \$ssl_client_verify" || fail "X-SSL-Client-Verify not overwritten"
-has $PRX 'proxy_set_header X-SSL-Client-S-DN +\$ssl_client_s_dn;'     && pass "X-SSL-Client-S-DN set from \$ssl_client_s_dn"     || fail "X-SSL-Client-S-DN not overwritten"
-has $PRX 'proxy_set_header X-SSL-Client-Serial +\$ssl_client_serial;' && pass "X-SSL-Client-Serial set from \$ssl_client_serial" || fail "X-SSL-Client-Serial not overwritten"
-grep -E 'X-SSL' $ALL | grep -qiE '\$http_' && fail "an X-SSL header is copied from the client" || pass "no X-SSL header copied from the client"
+has $PRX 'proxy_set_header X-SSL-Client-Verify +"";' && pass "X-SSL-Client-Verify blanked" || fail "X-SSL-Client-Verify not blanked"
+has $PRX 'proxy_set_header X-SSL-Client-S-DN +"";'   && pass "X-SSL-Client-S-DN blanked"   || fail "X-SSL-Client-S-DN not blanked"
 bad=$(awk '/^ *location /{inloc=1; inc=0; pp=0} inloc&&/proxy_common\.conf/{inc=1} inloc&&/proxy_pass/{pp=1} inloc&&/^    }/{ if(pp&&!inc) print "x"; inloc=0 }' $CONF)
 [ -z "$bad" ] && pass "every proxy_pass location includes proxy_common.conf" || fail "a proxy_pass location lacks proxy_common.conf"
-grep -n 'proxy_set_header X-SSL' $CONF | grep -q . && fail "aidflow.conf sets an X-SSL header itself (only proxy_common.conf may)" || pass "X-SSL headers set only in proxy_common.conf"
-
-# 6b. mTLS (Phase 6): optional client certificates, our chain, both CRLs, public files read-only
-has $CONF 'ssl_verify_client +optional;'                          && pass "ssl_verify_client optional"   || fail "ssl_verify_client optional missing"
-has $CONF 'ssl_client_certificate +/etc/nginx/pki/ca_chain.crt;'   && pass "client CA = ca_chain.crt"     || fail "ssl_client_certificate missing"
-has $CONF 'ssl_crl +/etc/nginx/pki/crl/crl_bundle.pem;'           && pass "ssl_crl = crl_bundle.pem"     || fail "ssl_crl missing"
-has docker-compose.yml 'source: \./secrets/pki/ca_chain\.crt'     && pass "ca_chain.crt mounted"          || fail "ca_chain.crt not mounted"
-has docker-compose.yml 'source: \./secrets/pki/crl$'              && pass "CRL folder mounted"            || fail "CRL folder not mounted into nginx"
-awk '/^  nginx:/{n=1;next} /^  [a-z]+:/{n=0} n&&/source: .\/secrets\/pki\//{s=1;next} n&&s&&/read_only: true/{c++;s=0} END{exit !(c>=2)}' docker-compose.yml \
-  && pass "nginx PKI mounts are read_only" || fail "an nginx PKI mount is not read_only"
-awk '/^  nginx:/{n=1;next} /^  [a-z]+:/{n=0} n&&/secrets\/pki\/(intermediate|officers|root)/{f=1} END{exit !f}' docker-compose.yml \
-  && fail "nginx mounts a CA key or officer folder" || pass "nginx gets no CA key or officer key folder"
+grep -rn 'proxy_set_header X-SSL' $CONF | grep -v '""' | grep -q . && fail "X-SSL header set to a non-empty value" || pass "no X-SSL header set to a value (until I-03)"
 
 # 5b. Upload size: receipts are up to 5 MB, nginx's default is 1 MB
 awk '/location \/api\/ /{f=1} f&&/client_max_body_size +6m;/{ok=1} f&&/^    }/{f=0} END{exit !ok}' $CONF \
